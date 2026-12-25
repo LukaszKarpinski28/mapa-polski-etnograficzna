@@ -29,7 +29,6 @@
             --ui-text: #0f172a;
             --ui-muted: #475569;
             --ui-accent: #1d4ed8;
-            --ui-accent-soft: #eff6ff;
             --map-bg: #dbeafe;
             --sheet-bg: #e2e8f0;
             --label-font: 'Inter', system-ui, -apple-system, sans-serif;
@@ -55,6 +54,18 @@
         }
 
         *, *::before, *::after { box-sizing: border-box; }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
 
         html, body {
             margin: 0;
@@ -530,20 +541,32 @@
         html[data-theme="print-bw"] .map-author-credit { color: rgba(0, 0, 0, 0.65); }
         html[data-layout="sheet"] .map-author-credit { display: none; }
 
-        /* Scena główna z mapą lub arkuszem A4/A3 */
+        /* Scena główna z mapą lub arkuszem A4/A3 (stała rama dla pływających paneli UI) */
         .stage {
             flex: 1;
             position: relative;
             height: 100%;
             min-width: 0;
+            min-height: 0;
             overflow: hidden;
             background: var(--sheet-bg);
+            display: flex;
+        }
+
+        .stage-scroll {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
             display: flex;
             align-items: stretch;
             justify-content: center;
         }
 
-        html[data-layout="sheet"] .stage {
+        html[data-layout="sheet"] .stage-scroll {
             overflow: auto;
             padding: 18px;
             align-items: flex-start;
@@ -926,7 +949,7 @@
         .sheet-footer-right { white-space: nowrap; flex-shrink: 0; }
         .sheet-author-credit { color: #64748b; }
 
-        /* 3 presety układu arkusza wydruku */
+        /* 4 presety układu arkusza wydruku */
         html[data-layout="sheet"][data-print-layout="classic"] .sheet-frame {
             display: grid;
             grid-template-columns: 1fr;
@@ -1044,6 +1067,62 @@
         }
         html[data-layout="sheet"][data-print-layout="editorial"] .map-viewport-wrap {
             border: 3px double #1e293b;
+        }
+
+        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-frame {
+            --sheet-pad-t: 8px;
+            --sheet-pad-x: 10px;
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr auto;
+            grid-template-areas:
+                "map"
+                "footer";
+            gap: 4px 0;
+            padding: var(--sheet-pad-t) var(--sheet-pad-x) 6px;
+        }
+        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-header {
+            position: absolute;
+            top: calc(var(--sheet-pad-t, 8px) + 12px);
+            left: calc(var(--sheet-pad-x, 10px) + 12px);
+            z-index: 750;
+            grid-area: auto;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            max-width: min(370px, 46%);
+            padding: 7px 11px 8px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(51, 65, 85, 0.45);
+            border-radius: 7px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+            pointer-events: none;
+            transition: opacity 0.15s ease;
+        }
+        html[data-theme="print-bw"][data-layout="sheet"][data-print-layout="map-only"] .sheet-header {
+            background: rgba(255, 255, 255, 0.97);
+            border: 1.2px solid #000000;
+            box-shadow: none;
+        }
+        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-title {
+            font-size: 14.5px;
+            line-height: 1.2;
+        }
+        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-subtitle {
+            white-space: normal;
+            font-size: 8.8px;
+            line-height: 1.25;
+            color: #475569;
+        }
+        html[data-theme="print-bw"][data-layout="sheet"][data-print-layout="map-only"] .sheet-subtitle {
+            color: #111111;
+        }
+        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-legend-wrap {
+            display: none;
+        }
+        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-footer {
+            padding-top: 3px;
+            border-top: none;
         }
 
         /* Pływające elementy UI */
@@ -1305,6 +1384,10 @@
                 border-right: none;
                 border-bottom: 1px solid var(--ui-border);
             }
+            .stage {
+                height: auto;
+                min-height: 0;
+            }
             .quiz-options { grid-template-columns: 1fr; }
         }
 
@@ -1318,12 +1401,25 @@
             .mini-popover,
             .loading-overlay,
             .toast,
+            .leaflet-popup,
+            .leaflet-tooltip,
             #label-measurer { display: none !important; }
 
-            html, body, .app-shell, .stage {
+            body.label-edit-active .map-label {
+                outline: none !important;
+                cursor: default !important;
+            }
+            body.label-edit-active .map-label.is-inspected {
+                outline: none !important;
+            }
+            body.label-edit-active .map-label.is-inspected:not(.lbl-has-bg) {
+                background: transparent !important;
+            }
+
+            html, body, .app-shell, .stage, .stage-scroll {
                 width: 100% !important;
-                height: auto !important;
-                overflow: visible !important;
+                height: 100% !important;
+                overflow: hidden !important;
                 padding: 0 !important;
                 margin: 0 !important;
                 background: #ffffff !important;
@@ -1334,11 +1430,16 @@
                 box-shadow: none !important;
                 margin: 0 !important;
                 padding: 8mm 10mm 6mm !important;
-                width: 100vw !important;
-                height: 100vh !important;
+                width: 100% !important;
+                height: 100% !important;
                 overflow: hidden !important;
                 break-after: avoid;
                 page-break-after: avoid;
+            }
+            html[data-layout="sheet"][data-print-layout="map-only"] .sheet-frame {
+                --sheet-pad-t: 4mm;
+                --sheet-pad-x: 5mm;
+                padding: var(--sheet-pad-t) var(--sheet-pad-x) 3mm !important;
             }
             html[data-layout="fullscreen"] .sheet-frame {
                 padding: 0 !important;
@@ -1374,7 +1475,7 @@
 
             <!-- Uniwersalna wyszukiwarka -->
             <div class="global-search-wrap">
-                <input type="text" id="global-search-input" class="text-input" placeholder="Szukaj: powiat, miasto, region, skansen…">
+                <input type="text" id="global-search-input" class="text-input" placeholder="Szukaj: powiat, miasto, region, skansen…" aria-label="Szukaj na mapie">
                 <div id="global-search-results" class="search-results"></div>
             </div>
 
@@ -1388,7 +1489,7 @@
 
             <div class="tabs-scroll">
                 <!-- ZAKŁADKA 1: WARSTWY -->
-                <div id="tab-warstwy" class="tab-pane is-active">
+                <div id="tab-warstwy" class="tab-pane is-active" role="tabpanel">
                     <div class="section">
                         <div class="section-title">Szczegółowość podziału</div>
                         <div class="segmented-group two-col">
@@ -1409,7 +1510,7 @@
 
                     <div class="section">
                         <div class="section-title">Miasta</div>
-                        <select id="city-preset" class="text-input" style="margin-bottom:6px;">
+                        <select id="city-preset" class="text-input" style="margin-bottom:6px;" aria-label="Zestaw wyświetlanych miast">
                             <option value="capitals">Stolice województw (18)</option>
                             <option value="top30" selected>Największe miasta (30)</option>
                             <option value="extended42">Top 30 + ośrodki etno./hist. (42)</option>
@@ -1450,7 +1551,7 @@
                 </div>
 
                 <!-- ZAKŁADKA 2: STYL -->
-                <div id="tab-styl" class="tab-pane">
+                <div id="tab-styl" class="tab-pane" role="tabpanel">
                     <div class="section">
                         <div class="section-title">Szata graficzna</div>
                         <div class="segmented-group three-col">
@@ -1533,8 +1634,8 @@
                             <input type="range" id="rng-zoom" min="4.8" max="10.5" step="0.05" value="6.0">
                         </div>
                         <div class="btn-row" style="margin-bottom:8px;">
-                            <button type="button" id="btn-zoom-out" class="btn btn-sm">−</button>
-                            <button type="button" id="btn-zoom-in" class="btn btn-sm">+</button>
+                            <button type="button" id="btn-zoom-out" class="btn btn-sm" aria-label="Oddal mapę">−</button>
+                            <button type="button" id="btn-zoom-in" class="btn btn-sm" aria-label="Przybliż mapę">+</button>
                             <button type="button" id="btn-reset-view" class="btn btn-sm" style="flex:1;">Widok całej Polski</button>
                         </div>
                         <div class="slider-row">
@@ -1545,7 +1646,7 @@
                 </div>
 
                 <!-- ZAKŁADKA 3: DRUK -->
-                <div id="tab-druk" class="tab-pane">
+                <div id="tab-druk" class="tab-pane" role="tabpanel">
                     <div class="section">
                         <div class="section-title">Widok układu</div>
                         <div class="segmented-group two-col">
@@ -1568,17 +1669,18 @@
 
                     <div class="section">
                         <div class="section-title">Układ strony wydruku</div>
-                        <div class="segmented-group three-col">
+                        <div class="segmented-group two-col">
                             <button type="button" class="seg-btn active" data-set-print-layout="classic">Klasyczny</button>
                             <button type="button" class="seg-btn" data-set-print-layout="sidebar">Boczny</button>
                             <button type="button" class="seg-btn" data-set-print-layout="editorial">Centralny</button>
+                            <button type="button" class="seg-btn" data-set-print-layout="map-only">Bez legendy</button>
                         </div>
                         <p class="hint-text" id="print-layout-hint">Tytuł u góry po lewej, mapa pośrodku, legenda na dole arkusza.</p>
                     </div>
 
                     <div class="section">
                         <div class="section-title">Nagłówek i legenda arkusza</div>
-                        <input type="text" id="inp-sheet-title" class="text-input" value="Polska — województwa i regiony etnograficzne" placeholder="Tytuł na arkuszu wydruku">
+                        <input type="text" id="inp-sheet-title" class="text-input" value="Polska — województwa i regiony etnograficzne" placeholder="Tytuł na arkuszu wydruku" aria-label="Tytuł na arkuszu wydruku">
                         <label class="chk-row" style="margin-top:6px;"><input type="checkbox" id="chk-legend-crop"><span>Legenda: tylko widoczny obszar</span></label>
                     </div>
 
@@ -1594,12 +1696,12 @@
 
                     <div class="section">
                         <div class="section-title">Nazwane presety (.json)</div>
-                        <input type="text" id="inp-preset-name" class="text-input" value="Moja mapa Polski" placeholder="Nazwa presetu" style="margin-bottom:6px;">
+                        <input type="text" id="inp-preset-name" class="text-input" value="Moja mapa Polski" placeholder="Nazwa presetu" aria-label="Nazwa presetu" style="margin-bottom:6px;">
                         <div class="btn-row">
                             <button type="button" id="btn-export-preset" class="btn btn-sm" style="flex:1;">Zapisz JSON</button>
                             <label class="btn btn-sm" style="flex:1;cursor:pointer;">
                                 Wczytaj JSON
-                                <input type="file" id="file-import-preset" accept=".json" style="display:none;">
+                                <input type="file" id="file-import-preset" accept=".json" class="sr-only">
                             </label>
                         </div>
                         <button type="button" id="btn-reset-all" class="btn btn-sm btn-danger btn-full" style="margin-top:10px;">Zresetuj wszystkie ustawienia</button>
@@ -1607,8 +1709,8 @@
                 </div>
 
                 <!-- ZAKŁADKA 4: LEGENDA -->
-                <div id="tab-legenda" class="tab-pane">
-                    <input type="text" id="inp-legend-search" class="text-input" placeholder="Filtruj legendę regionów…" style="margin-bottom:6px;">
+                <div id="tab-legenda" class="tab-pane" role="tabpanel">
+                    <input type="text" id="inp-legend-search" class="text-input" placeholder="Filtruj legendę regionów…" aria-label="Filtruj legendę regionów" style="margin-bottom:6px;">
                     <div id="screen-legend-list" class="screen-legend-list"></div>
                     <div id="legend-extra-symbols" class="legend-extra-symbols"></div>
 
@@ -1665,8 +1767,8 @@
                         <span id="quiz-best">Rekord: 0</span>
                     </div>
                     <div style="display:flex;gap:4px;">
-                        <button type="button" id="btn-quiz-collapse" class="btn btn-sm">—</button>
-                        <button type="button" id="btn-quiz-close" class="btn btn-sm btn-danger">✕</button>
+                        <button type="button" id="btn-quiz-collapse" class="btn btn-sm" aria-label="Zwiń lub rozwiń panel quizu">—</button>
+                        <button type="button" id="btn-quiz-close" class="btn btn-sm btn-danger" aria-label="Zamknij quiz">✕</button>
                     </div>
                 </div>
                 <div id="quiz-body">
@@ -1691,7 +1793,7 @@
                             <div id="rc-meta" class="region-card-meta">Makroregion</div>
                         </div>
                     </div>
-                    <button type="button" id="btn-close-card" class="btn btn-sm">✕</button>
+                    <button type="button" id="btn-close-card" class="btn btn-sm" aria-label="Zamknij kartę regionu">✕</button>
                 </div>
                 <div id="rc-body"></div>
             </div>
@@ -1700,7 +1802,7 @@
             <div id="label-inspector" class="mini-popover">
                 <div class="mini-popover-head">
                     <span id="insp-title">Etykieta</span>
-                    <button type="button" id="insp-close-btn" class="btn btn-sm">✕</button>
+                    <button type="button" id="insp-close-btn" class="btn btn-sm" aria-label="Zamknij inspektor etykiety">✕</button>
                 </div>
                 <div class="slider-row">
                     <div class="slider-head"><span>Obrót</span><span id="insp-rot-val" class="slider-val">0°</span></div>
@@ -1718,10 +1820,10 @@
             <div id="county-assign-popover" class="mini-popover">
                 <div class="mini-popover-head">
                     <span id="cap-title">Powiat</span>
-                    <button type="button" id="cap-close-btn" class="btn btn-sm">✕</button>
+                    <button type="button" id="cap-close-btn" class="btn btn-sm" aria-label="Zamknij edytor powiatu">✕</button>
                 </div>
                 <div id="cap-sub" style="font-size:11px;color:#64748b;margin-bottom:6px;"></div>
-                <select id="cap-select" class="text-input" style="margin-bottom:8px;"></select>
+                <select id="cap-select" class="text-input" style="margin-bottom:8px;" aria-label="Wybierz region etnograficzny dla powiatu"></select>
                 <div class="btn-row">
                     <button type="button" id="cap-save-btn" class="btn btn-sm btn-primary" style="flex:1;">Przypisz</button>
                     <button type="button" id="cap-reset-btn" class="btn btn-sm">Domyślny</button>
@@ -1739,7 +1841,8 @@
                 </div>
             </div>
 
-            <!-- Arkusz wydruku / pełny ekran -->
+            <!-- Kontener przewijania dla arkusza wydruku / pełnego ekranu -->
+            <div id="stage-scroll" class="stage-scroll">
             <div id="sheet-frame" class="sheet-frame">
                 <div id="sheet-header" class="sheet-header">
                     <h2 id="sheet-title-display" class="sheet-title">Polska — województwa i regiony etnograficzne</h2>
@@ -1779,6 +1882,7 @@
                     <span id="sheet-footer-sources" class="sheet-footer-sources">Granice: Państwowy Rejestr Granic (GUGiK) · Kontekst: Eurostat GISCO / Natural Earth · Regiony wg PAE, Bystronia i Kamockiego (przybliżenie do powiatów)</span>
                     <span id="sheet-footer-right" class="sheet-footer-right"><span id="sheet-footer-note">Arkusz A4 · Poziomo</span> · <span id="sheet-author-credit" class="sheet-author-credit">Wykonanie: inż. Łukasz Karpiński</span></span>
                 </div>
+            </div>
             </div>
 
             <div id="toast" class="toast"></div>
@@ -2484,8 +2588,11 @@
                 // Dane runtime
                 geoLoadToken: 0,
                 contextLoadToken: 0,
-                cachedNeighborData: null,
+                cachedNeighborGeom: null,
+                neighborFetchPromise: null,
                 neighborFetchFailed: false,
+                resetArmTimer: null,
+                inspUndoArmed: true,
                 lastWojData: null,
                 lastPowData: null,
                 localWoj: null,
@@ -2900,17 +3007,23 @@
             }
 
             function findVoivodeshipForPoint(lat, lng, feature, bounds) {
-                const rawProp = feature?.properties?.JPT_KOD_JE ?? feature?.properties?.teryt ?? feature?.properties?.kod;
-                const rawCode = rawProp !== undefined && rawProp !== null ? String(rawProp).trim() : '';
-                if (/^\d{3,4}$/.test(rawCode)) {
-                    const padded = rawCode.padStart(4, '0');
-                    if (TERYT_TO_WOJ[padded.slice(0, 2)]) return TERYT_TO_WOJ[padded.slice(0, 2)];
-                } else if (typeof rawProp === 'string' && /^\d{7}$/.test(rawCode)) {
-                    if (TERYT_TO_WOJ[rawCode.slice(0, 2)]) return TERYT_TO_WOJ[rawCode.slice(0, 2)];
-                }
-                const propId = feature?.properties?.id;
-                if (typeof propId === 'string' && /^\d{4}$/.test(propId.trim())) {
-                    if (TERYT_TO_WOJ[propId.trim().slice(0, 2)]) return TERYT_TO_WOJ[propId.trim().slice(0, 2)];
+                const terytCandidates = [
+                    feature?.properties?.JPT_KOD_JE,
+                    feature?.properties?.teryt,
+                    feature?.properties?.kod,
+                    feature?.properties?.id,
+                    feature?.id
+                ];
+                for (const rawProp of terytCandidates) {
+                    if (rawProp === undefined || rawProp === null) continue;
+                    const rawCode = String(rawProp).trim();
+                    if (/^\d{3,4}$/.test(rawCode)) {
+                        const padded = rawCode.padStart(4, '0');
+                        if (TERYT_TO_WOJ[padded.slice(0, 2)]) return TERYT_TO_WOJ[padded.slice(0, 2)];
+                    } else if (/^\d{6,7}$/.test(rawCode)) {
+                        const padded = rawCode.padStart(7, '0');
+                        if (TERYT_TO_WOJ[padded.slice(0, 2)]) return TERYT_TO_WOJ[padded.slice(0, 2)];
+                    }
                 }
                 if (state.lastWojData && feature?.geometry) {
                     const probe = bounds ? getGuaranteedInteriorPoint(feature.geometry, bounds) : { lat, lng };
@@ -2920,6 +3033,18 @@
                             return normalizeWojName(raw);
                         }
                     }
+                    // Fallback brzegowy przy różnicach generalizacji linii brzegowej między plikami PRG
+                    let nearestWoj = '';
+                    let bestDist = Infinity;
+                    for (const w of state.wojItems) {
+                        const c = w.bounds.getCenter();
+                        const d = Math.hypot(c.lng - probe.lng, c.lat - probe.lat);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            nearestWoj = w.name;
+                        }
+                    }
+                    if (nearestWoj) return nearestWoj;
                 }
                 return '';
             }
@@ -3117,6 +3242,11 @@
                 }
                 if (POWIAT_REGION_MAP[countyKey]) return POWIAT_REGION_MAP[countyKey];
                 // Fallback dla nietypowych formatów nazw (bez województwa)
+                if (state.subdivisionMode === 'extended') {
+                    for (const [k, v] of Object.entries(EXTENDED_COUNTY_OVERRIDES)) {
+                        if (k.endsWith('|' + countyNorm)) return v;
+                    }
+                }
                 for (const [k, v] of Object.entries(POWIAT_REGION_MAP)) {
                     if (k.endsWith('|' + countyNorm)) return v;
                 }
@@ -3315,7 +3445,8 @@
                     if (unassigned.length) console.warn('Nieprzypisane powiaty:', unassigned);
                 }
 
-                if (state.spotlightRegionId && !regionById.has(state.spotlightRegionId)) {
+                const activeRegionIds = new Set(state.regionItems.map(r => r.id));
+                if (state.spotlightRegionId && !activeRegionIds.has(state.spotlightRegionId)) {
                     state.spotlightRegionId = null;
                     document.getElementById('spotlight-banner').classList.remove('is-open');
                 }
@@ -3327,9 +3458,9 @@
                 rebuildSearchIndex();
                 renderLegends();
                 renderMacroStats();
-                if (preserveCard && state.activeCardRegionId && regionById.has(state.activeCardRegionId)) {
+                if (preserveCard && state.activeCardRegionId && activeRegionIds.has(state.activeCardRegionId)) {
                     openRegionCard(state.activeCardRegionId);
-                } else if (state.activeCardRegionId && !regionById.has(state.activeCardRegionId)) {
+                } else if (state.activeCardRegionId) {
                     closeRegionCard();
                 }
 
@@ -3424,6 +3555,109 @@
                 return gMaxX >= minLng && gMinX <= maxLng && gMaxY >= minLat && gMinY <= maxLat;
             }
 
+            function prepareNeighborGeometry(data, srcLabel) {
+                const edgeMap = new Map();
+                const polEdgeKeys = new Set();
+                const keyPt = (lng, lat) => `${lng.toFixed(3)},${lat.toFixed(3)}`;
+
+                const collectEdges = (geom, code) => {
+                    const isPol = code === 'PL';
+                    const polys = geom.type === 'Polygon' ? [geom.coordinates] : (geom.type === 'MultiPolygon' ? geom.coordinates : []);
+                    for (const poly of polys) {
+                        for (const ring of poly) {
+                            for (let i = 0; i < ring.length - 1; i++) {
+                                const a = ring[i], b = ring[i + 1];
+                                if (a[0] < 3 || a[0] > 38 || a[1] < 43 || a[1] > 61) continue;
+                                const ka = keyPt(a[0], a[1]), kb = keyPt(b[0], b[1]);
+                                if (ka === kb) continue;
+                                const ek = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+                                if (isPol) { polEdgeKeys.add(ek); continue; }
+                                const ex = edgeMap.get(ek);
+                                if (ex) ex.codes.add(code);
+                                else edgeMap.set(ek, { a: [a[1], a[0]], b: [b[1], b[0]], ka, kb, codes: new Set([code]) });
+                            }
+                        }
+                    }
+                };
+
+                // Pobieramy wszystkie kraje przecinające Europę Środkową, aby nie traktować
+                // granic zachodnich Niemiec czy wschodnich Ukrainy/Białorusi jako wybrzeża
+                const filteredFeatures = [];
+                for (let i = 0; i < data.features.length; i++) {
+                    const f = data.features[i];
+                    if (!f.geometry || !geomIntersectsBBox(f.geometry, 4, 44, 36, 61)) continue;
+                    const code = getCanonicalCountryCode(f, i);
+                    filteredFeatures.push(f);
+                    collectEdges(f.geometry, code);
+                }
+
+                const coastEdges = [];
+                const innerNeighborEdges = [];
+                const outerNeighborEdges = [];
+
+                for (const [ek, e] of edgeMap.entries()) {
+                    if (polEdgeKeys.has(ek)) continue;
+                    const midLat = (e.a[0] + e.b[0]) / 2;
+                    const midLng = (e.a[1] + e.b[1]) / 2;
+
+                    if (e.codes.size === 2) {
+                        // Tylko 6 granic między bezpośrednimi sąsiadami Polski, przycięte przy trójstykach
+                        const pairKey = Array.from(e.codes).sort().join('-');
+                        const spec = NEIGHBOR_PAIR_SPECS[pairKey];
+                        if (!spec) continue;
+                        const distKm = haversineKm(midLat, midLng, spec.tripoint[0], spec.tripoint[1]);
+                        if (distKm <= spec.maxKm * 0.68) innerNeighborEdges.push(e);
+                        else if (distKm <= spec.maxKm) outerNeighborEdges.push(e);
+                    } else if (e.codes.size === 1) {
+                        // Wyłącznie prawdziwa linia brzegowa Morza Bałtyckiego (w tym Zalew Szczeciński, bez Morza Północnego)
+                        const singleCode = Array.from(e.codes)[0];
+                        if (BALTIC_STATES.has(singleCode) && midLat >= 53.65 && midLat <= 58.6 && midLng >= 10.5 && midLng <= 24.4) {
+                            coastEdges.push(e);
+                        }
+                    }
+                }
+
+                return {
+                    label: `${srcLabel} (częściowe granice)`,
+                    filteredFeatures,
+                    coastPolylines: stitchSegmentsToPolylines(coastEdges),
+                    innerPolylines: stitchSegmentsToPolylines(innerNeighborEdges),
+                    outerPolylines: stitchSegmentsToPolylines(outerNeighborEdges)
+                };
+            }
+
+            async function fetchNeighborGeometryOnce() {
+                if (state.cachedNeighborGeom) return state.cachedNeighborGeom;
+                if (state.neighborFetchFailed) return null;
+                if (state.neighborFetchPromise) return state.neighborFetchPromise;
+
+                state.neighborFetchPromise = (async () => {
+                    for (const src of NEIGHBOR_SOURCES) {
+                        const controller = new AbortController();
+                        const timer = setTimeout(() => controller.abort(), 12000);
+                        try {
+                            const resp = await fetch(src.url, { signal: controller.signal });
+                            if (!resp.ok) continue;
+                            const data = await resp.json();
+                            if (!data || !Array.isArray(data.features)) continue;
+                            state.cachedNeighborGeom = prepareNeighborGeometry(data, src.label);
+                            state.neighborFetchFailed = false;
+                            return state.cachedNeighborGeom;
+                        } catch (_) {
+                            // spróbuj kolejne źródło
+                        } finally {
+                            clearTimeout(timer);
+                        }
+                    }
+                    state.neighborFetchFailed = true;
+                    return null;
+                })().finally(() => {
+                    state.neighborFetchPromise = null;
+                });
+
+                return state.neighborFetchPromise;
+            }
+
             async function buildContextAndRivers() {
                 const token = ++state.contextLoadToken;
                 contextLayer.clearLayers();
@@ -3464,132 +3698,31 @@
 
                 const borderCol = isBw ? '#222222' : '#64748b';
                 const coastCol = isBw ? '#333333' : '#7b9cb8';
+                const landFill = isBw ? '#f3f4f6' : (state.theme === 'print-color' ? '#f5f5f4' : '#e8edf2');
 
-                const drawNeighborsFromData = (data, srcLabel) => {
-                    const landFill = isBw ? '#f3f4f6' : (state.theme === 'print-color' ? '#f5f5f4' : '#e8edf2');
-                    const edgeMap = new Map();
-                    const polEdgeKeys = new Set();
+                const geomCache = await fetchNeighborGeometryOnce();
+                if (token !== state.contextLoadToken) return;
 
-                    const keyPt = (lng, lat) => `${lng.toFixed(3)},${lat.toFixed(3)}`;
-                    const collectEdges = (geom, code) => {
-                        const isPol = code === 'PL';
-                        const polys = geom.type === 'Polygon' ? [geom.coordinates] : (geom.type === 'MultiPolygon' ? geom.coordinates : []);
-                        for (const poly of polys) {
-                            for (const ring of poly) {
-                                for (let i = 0; i < ring.length - 1; i++) {
-                                    const a = ring[i], b = ring[i + 1];
-                                    if (a[0] < 3 || a[0] > 38 || a[1] < 43 || a[1] > 61) continue;
-                                    const ka = keyPt(a[0], a[1]), kb = keyPt(b[0], b[1]);
-                                    if (ka === kb) continue;
-                                    const ek = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-                                    if (isPol) { polEdgeKeys.add(ek); continue; }
-                                    const ex = edgeMap.get(ek);
-                                    if (ex) { ex.codes.add(code); }
-                                    else edgeMap.set(ek, { a: [a[1], a[0]], b: [b[1], b[0]], ka, kb, codes: new Set([code]) });
-                                }
-                            }
-                        }
-                    };
-
-                    // Pobieramy wszystkie kraje przecinające Europę Środkową, aby nie traktować
-                    // granic zachodnich Niemiec czy wschodnich Ukrainy/Białorusi jako wybrzeża
-                    const filtered = [];
-                    for (let i = 0; i < data.features.length; i++) {
-                        const f = data.features[i];
-                        if (!f.geometry || !geomIntersectsBBox(f.geometry, 4, 44, 36, 61)) continue;
-                        const code = getCanonicalCountryCode(f, i);
-                        filtered.push({ f, code });
-                    }
-
-                    for (const { f, code } of filtered) {
+                if (geomCache) {
+                    for (const f of geomCache.filteredFeatures) {
                         L.geoJSON(f, {
                             pane: 'contextPane',
                             interactive: false,
                             style: { stroke: false, fillColor: landFill, fillOpacity: 1 }
                         }).addTo(contextLayer);
-                        collectEdges(f.geometry, code);
                     }
-
-                    const coastEdges = [];
-                    const innerNeighborEdges = [];
-                    const outerNeighborEdges = [];
-
-                    for (const [ek, e] of edgeMap.entries()) {
-                        if (polEdgeKeys.has(ek)) continue;
-                        const midLat = (e.a[0] + e.b[0]) / 2;
-                        const midLng = (e.a[1] + e.b[1]) / 2;
-
-                        if (e.codes.size === 2) {
-                            // Tylko 6 granic między bezpośrednimi sąsiadami Polski, przycięte przy trójstykach
-                            const pairKey = Array.from(e.codes).sort().join('-');
-                            const spec = NEIGHBOR_PAIR_SPECS[pairKey];
-                            if (!spec) continue;
-                            const distKm = haversineKm(midLat, midLng, spec.tripoint[0], spec.tripoint[1]);
-                            if (distKm <= spec.maxKm * 0.68) innerNeighborEdges.push(e);
-                            else if (distKm <= spec.maxKm) outerNeighborEdges.push(e);
-                        } else if (e.codes.size === 1) {
-                            // Wyłącznie prawdziwa linia brzegowa Morza Bałtyckiego (bez Morza Północnego)
-                            const singleCode = Array.from(e.codes)[0];
-                            if (BALTIC_STATES.has(singleCode) && midLat >= 53.75 && midLat <= 58.6 && midLng >= 10.2 && midLng <= 24.4) {
-                                coastEdges.push(e);
-                            }
-                        }
-                    }
-
-                    for (const pts of stitchSegmentsToPolylines(coastEdges)) {
+                    for (const pts of geomCache.coastPolylines) {
                         L.polyline(pts, { pane: 'contextPane', color: coastCol, weight: 0.9, opacity: 0.85, interactive: false }).addTo(contextLayer);
                     }
-                    for (const pts of stitchSegmentsToPolylines(innerNeighborEdges)) {
+                    for (const pts of geomCache.innerPolylines) {
                         L.polyline(pts, { pane: 'contextPane', color: borderCol, weight: 1.1, dashArray: '6, 3, 1.5, 3', opacity: 0.82, interactive: false }).addTo(contextLayer);
                     }
-                    for (const pts of stitchSegmentsToPolylines(outerNeighborEdges)) {
+                    for (const pts of geomCache.outerPolylines) {
                         L.polyline(pts, { pane: 'contextPane', color: borderCol, weight: 0.95, dashArray: '4, 4', opacity: 0.38, interactive: false }).addTo(contextLayer);
                     }
-
-                    state.neighborSourceLabel = `${srcLabel} (częściowe granice)`;
-                };
-
-                // Natychmiastowe użycie cache przy zmianie motywu (brak migania i wyścigów)
-                if (state.cachedNeighborData) {
-                    drawNeighborsFromData(state.cachedNeighborData.data, state.cachedNeighborData.label);
-                    document.getElementById('diag-context').textContent = `Sąsiednie państwa: ${state.neighborSourceLabel}`;
-                    renderCurvedRiverLabels();
-                    return;
-                }
-
-                // Próba pobrania Eurostat GISCO 1:10M -> 1:20M -> Natural Earth 1:50M
-                let loaded = false;
-                if (!state.neighborFetchFailed) {
-                    for (const src of NEIGHBOR_SOURCES) {
-                        const controller = new AbortController();
-                        const timer = setTimeout(() => controller.abort(), 12000);
-                        try {
-                            const resp = await fetch(src.url, { signal: controller.signal });
-                            if (token !== state.contextLoadToken) return;
-                            if (!resp.ok) continue;
-                            const data = await resp.json();
-                            if (token !== state.contextLoadToken) return;
-                            if (!data || !Array.isArray(data.features)) continue;
-
-                            state.cachedNeighborData = { data, label: src.label };
-                            state.neighborFetchFailed = false;
-                            drawNeighborsFromData(data, src.label);
-                            loaded = true;
-                            break;
-                        } catch (err) {
-                            // spróbuj kolejne źródło
-                        } finally {
-                            clearTimeout(timer);
-                        }
-                    }
-                }
-
-                if (token !== state.contextLoadToken) return;
-
-                // Szkic awaryjny offline (linia brzegowa Bałtyku i krótkie odcinki granic z 6 trójstyków Polski)
-                if (!loaded) {
-                    state.neighborFetchFailed = true;
-                    const landFill = isBw ? '#f3f4f6' : (state.theme === 'print-color' ? '#f5f5f4' : '#e8edf2');
+                    state.neighborSourceLabel = geomCache.label;
+                } else {
+                    // Szkic awaryjny offline (linia brzegowa Bałtyku i krótkie odcinki granic z 6 trójstyków Polski)
                     L.polygon([
                         [44, 8], [44, 34], [58, 34], [58, 21.1], [55.7, 21.1], [54.9, 20.0],
                         [54.65, 19.65], [54.35, 18.65], [54.83, 18.35], [54.5, 16.5],
@@ -3759,13 +3892,14 @@
 
                 for (const rv of state.riverPaths) {
                     const pts = rv.coords.map(c => map.latLngToLayerPoint(c));
-                    // Orientacja wg kierunku w środkowym odcinku [35%..65%], gdzie leży napis textPath
+                    // Orientacja wg kierunku w środkowym odcinku [44%..60%], gdzie leży napis textPath
                     let totalLen = 0;
                     for (let i = 1; i < pts.length; i++) {
                         totalLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
                     }
-                    const pStart = samplePointAtDist(pts, totalLen * 0.35);
-                    const pEnd = samplePointAtDist(pts, totalLen * 0.65);
+                    if (pts.length < 2 || totalLen < 20) continue;
+                    const pStart = samplePointAtDist(pts, totalLen * 0.44);
+                    const pEnd = samplePointAtDist(pts, totalLen * 0.60);
                     if (pEnd.x - pStart.x < 0) pts.reverse();
                     let d = `M ${(pts[0].x - x0).toFixed(1)},${(pts[0].y - y0).toFixed(1)}`;
                     for (let i = 1; i < pts.length; i++) d += ` L ${(pts[i].x - x0).toFixed(1)},${(pts[i].y - y0).toFixed(1)}`;
@@ -3872,6 +4006,7 @@
                     map.fitBounds(POLAND_BOUNDS, { padding: [22, 22] });
                 }
 
+                syncZoomUI();
                 renderZaboryOverlay();
                 renderCurvedRiverLabels();
                 updateScaleBar();
@@ -3881,6 +4016,7 @@
 
             async function loadGeoData() {
                 const token = ++state.geoLoadToken;
+                state.cachedNeighborGeom = null;
                 state.neighborFetchFailed = false;
                 const ov = document.getElementById('loading-overlay');
                 const sp = document.getElementById('loading-spinner');
@@ -4155,10 +4291,48 @@
                 if (state.showNorthArrow) placed.push({ x1: mw - 48, y1: mh - 92, x2: mw - 6, y2: mh - 42 });
                 placed.push({ x1: mw - 125, y1: mh - 42, x2: mw - 6, y2: mh - 4 });
                 if (state.layout === 'fullscreen') placed.push({ x1: 4, y1: mh - 24, x2: 175, y2: mh - 2 });
+                if (state.layout === 'sheet' && state.printLayout === 'map-only') {
+                    const hdrEl = document.getElementById('sheet-header');
+                    if (hdrEl) {
+                        const hr = hdrEl.getBoundingClientRect();
+                        if (hr.width > 0 && hr.height > 0) {
+                            placed.push({
+                                x1: Math.max(0, hr.left - mapRect.left - 6),
+                                y1: Math.max(0, hr.top - mapRect.top - 6),
+                                x2: Math.min(mw, hr.right - mapRect.left + 6),
+                                y2: Math.min(mh, hr.bottom - mapRect.top + 6)
+                            });
+                        }
+                    }
+                }
 
                 const SUPPORTS_LEADER_KINDS = new Set(['city', 'skansen', 'etno']);
                 const rendered = [];
                 const placedKeys = new Set();
+
+                const clipLeaderSegment = (anchor, box, dotR) => {
+                    const dx = box.cx - anchor.x;
+                    const dy = box.cy - anchor.y;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < 1) return null;
+                    const ux = dx / dist;
+                    const uy = dy / dist;
+                    const startOff = dotR ? dotR + 2 : 0;
+                    const x1 = anchor.x + ux * startOff;
+                    const y1 = anchor.y + uy * startOff;
+                    const halfW = (box.x2 - box.x1) / 2 + 3;
+                    const halfH = (box.y2 - box.y1) / 2 + 3;
+                    const tx = Math.abs(ux) > 1e-6 ? halfW / Math.abs(ux) : Infinity;
+                    const ty = Math.abs(uy) > 1e-6 ? halfH / Math.abs(uy) : Infinity;
+                    const endBack = Math.min(tx, ty);
+                    if (dist - startOff - endBack < 5) return null;
+                    return {
+                        x1,
+                        y1,
+                        x2: box.cx - ux * endBack,
+                        y2: box.cy - uy * endBack
+                    };
+                };
 
                 const commitLabel = (t, box, text, fz, leadAnchor) => {
                     const el = document.createElement('div');
@@ -4176,17 +4350,20 @@
 
                     let ownLeaderLine = null;
                     if (leadAnchor && Math.hypot(box.cx - leadAnchor.x, box.cy - leadAnchor.y) > 16) {
-                        const ln = document.createElementNS(svgNS, 'line');
-                        ln.setAttribute('data-leader-for', t.key);
-                        ln.setAttribute('x1', leadAnchor.x.toFixed(1));
-                        ln.setAttribute('y1', leadAnchor.y.toFixed(1));
-                        ln.setAttribute('x2', box.cx.toFixed(1));
-                        ln.setAttribute('y2', box.cy.toFixed(1));
-                        ln.setAttribute('stroke', state.theme === 'print-bw' ? '#000' : '#475569');
-                        ln.setAttribute('stroke-width', '0.85');
-                        ln.setAttribute('stroke-opacity', '0.72');
-                        leaderSvg.appendChild(ln);
-                        ownLeaderLine = ln;
+                        const seg = clipLeaderSegment(leadAnchor, box, t.dotR || 0);
+                        if (seg) {
+                            const ln = document.createElementNS(svgNS, 'line');
+                            ln.setAttribute('data-leader-for', t.key);
+                            ln.setAttribute('x1', seg.x1.toFixed(1));
+                            ln.setAttribute('y1', seg.y1.toFixed(1));
+                            ln.setAttribute('x2', seg.x2.toFixed(1));
+                            ln.setAttribute('y2', seg.y2.toFixed(1));
+                            ln.setAttribute('stroke', state.theme === 'print-bw' ? '#000' : '#475569');
+                            ln.setAttribute('stroke-width', '0.85');
+                            ln.setAttribute('stroke-opacity', '0.72');
+                            leaderSvg.appendChild(ln);
+                            ownLeaderLine = ln;
+                        }
                     }
 
                     // Przeciąganie / inspektor w trybie edycji (tylko LPM/dotyk, blokuje przesuwanie mapy)
@@ -4199,7 +4376,7 @@
                         if (ev.pointerType === 'mouse' && ev.button !== 0) return;
                         ev.stopPropagation();
                         const anc = getTaskBaseAnchor(t);
-                        const baseOff = state.labelOffsets[t.key] || { dx: box.cx - anc.x, dy: box.cy - anc.y };
+                        const baseOff = state.labelOffsets[t.key] || { dx: box.cx - anc.x, dy: box.cy - anc.y, wrapped: text.includes('\n') };
                         const startX = ev.clientX, startY = ev.clientY;
                         let moved = false;
                         let pushedUndo = false;
@@ -4218,7 +4395,11 @@
                             const pad = 12;
                             const clampedX = Math.max(pad, Math.min(mw - pad, anc.x + baseOff.dx + dx));
                             const clampedY = Math.max(pad, Math.min(mh - pad, anc.y + baseOff.dy + dy));
-                            state.labelOffsets[t.key] = { dx: clampedX - anc.x, dy: clampedY - anc.y };
+                            state.labelOffsets[t.key] = {
+                                dx: clampedX - anc.x,
+                                dy: clampedY - anc.y,
+                                wrapped: typeof baseOff.wrapped === 'boolean' ? baseOff.wrapped : text.includes('\n')
+                            };
                             el.style.left = `${clampedX.toFixed(1)}px`;
                             el.style.top = `${clampedY.toFixed(1)}px`;
                         };
@@ -4318,7 +4499,7 @@
                     const fz = t.baseFz * sc;
 
                     if (off) {
-                        const v = t.variants[1] || t.variants[0];
+                        const v = off.wrapped === false ? t.variants[0] : (t.variants[1] || t.variants[0]);
                         const box = computeRotatedBox(baseAnc.x + off.dx, baseAnc.y + off.dy, v.w * sc, v.h * sc, t.rot);
                         if (box.x2 < 0 || box.x1 > mw || box.y2 < 0 || box.y1 > mh) return false;
                         const showLead = state.leaderLines && SUPPORTS_LEADER_KINDS.has(t.kind);
@@ -4392,6 +4573,15 @@
                 const mountainTasks = byKind('mountain');
                 const riverTasks = byKind('river');
                 const contextTasks = byKind('context');
+
+                // Przebieg 0: etykiety przesunięte ręcznie mają pierwszeństwo, aby automatyka mogła je ominąć
+                const manualTasks = buildTasks.filter(t => Boolean(state.labelOffsets[t.key]));
+                runLayerPass(manualTasks, '1.00', false);
+
+                // Przebieg 0b: etykiety jawnie wymuszone przez użytkownika
+                const forcedOnly = buildTasks.filter(t => t.forced && !placedKeys.has(t.key));
+                runLayerPass(forcedOnly, '1.00', false);
+                if (state.leaderLines) runLayerPass(forcedOnly, '0.86', true);
 
                 // Kolejność wg priorytetu
                 const primaryOrder = state.labelPriority === 'regiony'
@@ -4530,7 +4720,7 @@
 
             // Auto-skalowanie czcionki i kolumn legendy arkusza (brak obcinania dolnych wierszy)
             function autoFitSheetLegend() {
-                if (state.layout !== 'sheet') return;
+                if (state.layout !== 'sheet' || state.printLayout === 'map-only') return;
                 const wrap = document.getElementById('sheet-legend-wrap');
                 const grid = document.getElementById('sheet-legend-grid');
                 const count = grid.children.length;
@@ -4654,7 +4844,7 @@
             function openCountyPopup(cObj, latlng) {
                 const regName = cObj.reg ? cObj.reg.name : 'Nieprzypisany';
                 const det = cObj.reg ? getRegionDetails(cObj.reg.id) : null;
-                const pos = latlng || cObj.bounds.getCenter();
+                const pos = latlng || getGuaranteedInteriorPoint(cObj.feature.geometry, cObj.bounds);
                 L.popup()
                     .setLatLng(pos)
                     .setContent(
@@ -4668,19 +4858,17 @@
                     ).openOn(map);
             }
 
-            // Przeliczenie pozycji popovera względem .stage (z uwzględnieniem arkusza A4/A3 i scrolla)
+            // Przeliczenie pozycji popovera względem .stage (stałego kontenera niezależnego od scrolla arkusza)
             function positionStagePopover(pop, mapX, mapY, offX, offY, popW, popH) {
                 const stageEl = document.querySelector('.stage');
                 const sr = stageEl.getBoundingClientRect();
                 const mr = map.getContainer().getBoundingClientRect();
-                const rawX = (mr.left - sr.left) + stageEl.scrollLeft + mapX + offX;
-                const rawY = (mr.top - sr.top) + stageEl.scrollTop + mapY + offY;
-                const minX = stageEl.scrollLeft + 10;
-                const maxX = Math.max(minX, stageEl.scrollLeft + sr.width - popW - 10);
-                const minY = stageEl.scrollTop + 10;
-                const maxY = Math.max(minY, stageEl.scrollTop + sr.height - popH - 10);
-                pop.style.left = `${Math.max(minX, Math.min(maxX, rawX))}px`;
-                pop.style.top = `${Math.max(minY, Math.min(maxY, rawY))}px`;
+                const rawX = (mr.left - sr.left) + mapX + offX;
+                const rawY = (mr.top - sr.top) + mapY + offY;
+                const maxX = Math.max(10, sr.width - popW - 10);
+                const maxY = Math.max(10, sr.height - popH - 10);
+                pop.style.left = `${Math.max(10, Math.min(maxX, rawX))}px`;
+                pop.style.top = `${Math.max(10, Math.min(maxY, rawY))}px`;
             }
 
             // Edytor przypisania powiatów
@@ -4713,6 +4901,7 @@
             // Inspektor pojedynczej etykiety (obrót, rozmiar, białe tło, reset)
             function openLabelInspector(task, cx, cy) {
                 state.inspectedLabelKey = task.key;
+                state.inspUndoArmed = true;
                 const st = state.labelStyles[task.key] || {};
                 const rot = typeof st.rot === 'number' ? st.rot : (task.rot || 0);
                 const sc = Math.round((st.scale || 1) * 100);
@@ -4779,7 +4968,11 @@
             function getQuizEligibleCounties() { return state.countyLayers.filter(c => c.reg && c.regId); }
 
             function startQuiz() {
-                if (!state.countyLayers.length) { showToast('Poczekaj na załadowanie granic powiatów.'); return; }
+                if (!state.countyLayers.length || !getQuizEligibleRegions().length || !getQuizEligibleCounties().length) {
+                    document.getElementById('chk-quiz-toggle').checked = false;
+                    showToast('Brak przypisanych powiatów do uruchomienia quizu.');
+                    return;
+                }
                 closeRegionCard();
                 closeLabelInspector();
                 map.closePopup();
@@ -4872,6 +5065,7 @@
                         type: 'find-region', targetRegId: target.id, targetReg: target,
                         solved: false, attempts: 0, hintLevel: 0, hintText: '', feedback: ''
                     };
+                    map.fitBounds(POLAND_BOUNDS, { padding: [22, 22] });
                 } else {
                     const eligibleCounties = getQuizEligibleCounties();
                     const eligibleRegs = getQuizEligibleRegions();
@@ -5026,7 +5220,7 @@
                 if (!full.trim()) return [];
                 try {
                     const txtNode = el.firstChild;
-                    if (!txtNode || txtNode.nodeType !== 3) return [forceUpper ? full.trim().toUpperCase() : full.trim()];
+                    if (!txtNode || txtNode.nodeType !== 3) return [forceUpper ? full.trim().toLocaleUpperCase('pl-PL') : full.trim()];
                     const parts = full.split(/(\s+)/);
                     const lines = [];
                     let curLine = '', curTop = null, pos = 0;
@@ -5053,9 +5247,9 @@
                     }
                     if (curLine.trim()) lines.push(curLine.trim());
                     if (range.detach) range.detach();
-                    return forceUpper ? lines.map(l => l.toUpperCase()) : lines;
+                    return forceUpper ? lines.map(l => l.toLocaleUpperCase('pl-PL')) : lines;
                 } catch (_) {
-                    return [forceUpper ? full.trim().toUpperCase() : full.trim()];
+                    return [forceUpper ? full.trim().toLocaleUpperCase('pl-PL') : full.trim()];
                 }
             }
 
@@ -5074,6 +5268,26 @@
                 return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${parsed.fill}" stroke-opacity="${parsed.opacity.toFixed(2)}" stroke-width="${widthPx.toFixed(2)}"${dash}/>`;
             }
 
+            const xmlSerializer = new XMLSerializer();
+
+            function serializeSvgChildren(svgContainer) {
+                if (!svgContainer) return '';
+                let result = '';
+                for (const child of Array.from(svgContainer.childNodes)) {
+                    result += xmlSerializer.serializeToString(child);
+                }
+                return result;
+            }
+
+            function syncOverlaysNow() {
+                clearTimeout(labelsTimer);
+                map.invalidateSize({ animate: false });
+                autoFitSheetLegend();
+                renderZaboryOverlay();
+                renderCurvedRiverLabels();
+                updateLabels();
+            }
+
             // Kompletny eksport wektorowy SVG (zachowuje viewBox każdego pane oraz wybrany preset układu wydruku)
             function buildExportSvgString() {
                 const frame = document.getElementById(state.layout === 'sheet' ? 'sheet-frame' : 'map-viewport-wrap');
@@ -5083,24 +5297,39 @@
                 const fw = Math.round(frameRect.width), fh = Math.round(frameRect.height);
                 const mapX = mapRect.left - frameRect.left, mapY = mapRect.top - frameRect.top;
                 const mw = mapRect.width, mh = mapRect.height;
+                const isSheet = state.layout === 'sheet';
+                const isMapOnly = isSheet && state.printLayout === 'map-only';
 
-                const defsContent = document.getElementById('svg-hatch-defs').innerHTML;
-                let out = `<?xml version="1.0" encoding="UTF-8"?>` +
-                    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${fw}" height="${fh}" viewBox="0 0 ${fw} ${fh}">` +
-                    `<defs>${defsContent}<clipPath id="export-map-clip"><rect x="${mapX.toFixed(1)}" y="${mapY.toFixed(1)}" width="${mw.toFixed(1)}" height="${mh.toFixed(1)}"/></clipPath></defs>` +
-                    `<rect width="${fw}" height="${fh}" fill="#ffffff"/>`;
+                const defsContent = serializeSvgChildren(document.getElementById('svg-hatch-defs'));
+                let extraClipDefs = `<clipPath id="export-map-clip"><rect x="${mapX.toFixed(1)}" y="${mapY.toFixed(1)}" width="${mw.toFixed(1)}" height="${mh.toFixed(1)}"/></clipPath>`;
 
-                if (state.layout === 'sheet') {
+                const legWrap = isSheet && !isMapOnly ? document.getElementById('sheet-legend-wrap') : null;
+                const lwr = legWrap ? legWrap.getBoundingClientRect() : null;
+                if (lwr && lwr.width > 0 && lwr.height > 0) {
+                    extraClipDefs += `<clipPath id="export-legend-clip"><rect x="${(lwr.left - frameRect.left).toFixed(1)}" y="${(lwr.top - frameRect.top).toFixed(1)}" width="${lwr.width.toFixed(1)}" height="${lwr.height.toFixed(1)}"/></clipPath>`;
+                }
+
+                const renderSheetHeaderSvg = () => {
+                    let seg = '';
                     const hEl = document.getElementById('sheet-header');
                     const tEl = document.getElementById('sheet-title-display');
                     const sEl = document.getElementById('sheet-subtitle-display');
                     const hr = hEl.getBoundingClientRect();
+                    if (!hr.width || !hr.height) return seg;
                     const hcs = window.getComputedStyle(hEl);
                     const hx1 = hr.left - frameRect.left, hx2 = hr.right - frameRect.left;
                     const hy1 = hr.top - frameRect.top, hy2 = hr.bottom - frameRect.top;
 
-                    out += renderCssBorderLine(hx1, hy1, hx2, hy1, parseFloat(hcs.borderTopWidth) || 0, hcs.borderTopStyle, hcs.borderTopColor, false);
-                    out += renderCssBorderLine(hx1, hy2, hx2, hy2, parseFloat(hcs.borderBottomWidth) || 0, hcs.borderBottomStyle, hcs.borderBottomColor, false);
+                    if (isMapOnly) {
+                        const bgParsed = cssColorToSvgFill(hcs.backgroundColor, 1);
+                        const bCol = cssColorToSvgFill(hcs.borderTopColor, 1);
+                        const bw = parseFloat(hcs.borderTopWidth) || 1;
+                        const rx = parseFloat(hcs.borderRadius) || 7;
+                        seg += `<rect x="${hx1.toFixed(1)}" y="${hy1.toFixed(1)}" width="${hr.width.toFixed(1)}" height="${hr.height.toFixed(1)}" rx="${rx.toFixed(1)}" fill="${bgParsed.fill}" fill-opacity="${bgParsed.opacity.toFixed(2)}" stroke="${bCol.fill}" stroke-opacity="${bCol.opacity.toFixed(2)}" stroke-width="${bw.toFixed(2)}"/>`;
+                    } else {
+                        seg += renderCssBorderLine(hx1, hy1, hx2, hy1, parseFloat(hcs.borderTopWidth) || 0, hcs.borderTopStyle, hcs.borderTopColor, false);
+                        seg += renderCssBorderLine(hx1, hy2, hx2, hy2, parseFloat(hcs.borderBottomWidth) || 0, hcs.borderBottomStyle, hcs.borderBottomColor, false);
+                    }
 
                     const drawDomText = el => {
                         const cs = window.getComputedStyle(el);
@@ -5116,11 +5345,21 @@
                         const col = cssColorToSvgFill(cs.color, 1);
                         const baseStart = (er.top - frameRect.top) + fz * 0.9;
                         lines.forEach((ln, idx) => {
-                            out += `<text x="${tx.toFixed(1)}" y="${(baseStart + idx * lh).toFixed(1)}" text-anchor="${anchor}" font-family="${escapeHtml(cs.fontFamily)}" font-size="${fz.toFixed(1)}" font-weight="${cs.fontWeight}"${fst}${ls} fill="${col.fill}" fill-opacity="${col.opacity.toFixed(2)}">${escapeHtml(ln)}</text>`;
+                            seg += `<text x="${tx.toFixed(1)}" y="${(baseStart + idx * lh).toFixed(1)}" text-anchor="${anchor}" font-family="${escapeHtml(cs.fontFamily)}" font-size="${fz.toFixed(1)}" font-weight="${cs.fontWeight}"${fst}${ls} fill="${col.fill}" fill-opacity="${col.opacity.toFixed(2)}">${escapeHtml(ln)}</text>`;
                         });
                     };
                     drawDomText(tEl);
                     drawDomText(sEl);
+                    return seg;
+                };
+
+                let out = `<?xml version="1.0" encoding="UTF-8"?>` +
+                    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${fw}" height="${fh}" viewBox="0 0 ${fw} ${fh}">` +
+                    `<defs>${defsContent}${extraClipDefs}</defs>` +
+                    `<rect width="${fw}" height="${fh}" fill="#ffffff"/>`;
+
+                if (isSheet && !isMapOnly) {
+                    out += renderSheetHeaderSvg();
                 }
 
                 out += `<g clip-path="url(#export-map-clip)">`;
@@ -5131,24 +5370,28 @@
                     .map(svgEl => {
                         const pane = svgEl.closest('.leaflet-pane');
                         const cs = pane ? window.getComputedStyle(pane) : null;
+                        const svgCs = window.getComputedStyle(svgEl);
                         const zi = cs && cs.zIndex !== 'auto' ? parseInt(cs.zIndex, 10) : 0;
                         const paneOp = cs ? parseFloat(cs.opacity) : 1;
-                        const hidden = !cs || cs.display === 'none' || cs.visibility === 'hidden' || !svgEl.innerHTML.trim();
-                        return { svgEl, zi: isNaN(zi) ? 0 : zi, paneOp: isNaN(paneOp) ? 1 : paneOp, hidden };
+                        const svgOp = parseFloat(svgCs.opacity);
+                        const totalOp = (Number.isNaN(paneOp) ? 1 : paneOp) * (Number.isNaN(svgOp) ? 1 : svgOp);
+                        const content = serializeSvgChildren(svgEl);
+                        const hidden = !cs || cs.display === 'none' || cs.visibility === 'hidden' || svgCs.display === 'none' || svgCs.visibility === 'hidden' || totalOp <= 0.001 || !content.trim();
+                        return { svgEl, content, zi: Number.isNaN(zi) ? 0 : zi, totalOp, hidden };
                     })
                     .filter(p => !p.hidden)
                     .sort((a, b) => a.zi - b.zi);
 
-                for (const { svgEl, paneOp } of panes) {
+                for (const { svgEl, content, totalOp } of panes) {
                     const sr = svgEl.getBoundingClientRect();
                     const dx = mapX + (sr.left - mapRect.left);
                     const dy = mapY + (sr.top - mapRect.top);
                     const vbAttr = svgEl.getAttribute('viewBox');
-                    const opAttr = paneOp < 0.999 ? ` opacity="${paneOp.toFixed(3)}"` : '';
+                    const opAttr = totalOp < 0.999 ? ` opacity="${totalOp.toFixed(3)}"` : '';
                     if (vbAttr && sr.width > 0 && sr.height > 0) {
-                        out += `<g${opAttr}><svg x="${dx.toFixed(1)}" y="${dy.toFixed(1)}" width="${sr.width.toFixed(1)}" height="${sr.height.toFixed(1)}" viewBox="${vbAttr}" overflow="visible">${svgEl.innerHTML}</svg></g>`;
+                        out += `<g${opAttr}><svg x="${dx.toFixed(1)}" y="${dy.toFixed(1)}" width="${sr.width.toFixed(1)}" height="${sr.height.toFixed(1)}" viewBox="${escapeHtml(vbAttr)}" overflow="visible">${content}</svg></g>`;
                     } else {
-                        out += `<g${opAttr} transform="translate(${dx.toFixed(1)},${dy.toFixed(1)})">${svgEl.innerHTML}</g>`;
+                        out += `<g${opAttr} transform="translate(${dx.toFixed(1)},${dy.toFixed(1)})">${content}</g>`;
                     }
                 }
 
@@ -5172,7 +5415,7 @@
                     const cx = mapX + (lr.left - mapRect.left) + lr.width / 2;
                     const cy = mapY + (lr.top - mapRect.top) + lr.height / 2;
                     const rot = parseFloat(el.dataset.labelRot) || 0;
-                    const rawText = cs.textTransform === 'uppercase' ? el.textContent.toUpperCase() : el.textContent;
+                    const rawText = cs.textTransform === 'uppercase' ? el.textContent.toLocaleUpperCase('pl-PL') : el.textContent;
                     const lines = rawText.split('\n');
                     const fz = parseFloat(cs.fontSize) || 10;
                     const fwTxt = cs.fontWeight || '600';
@@ -5180,7 +5423,7 @@
                     const ls = cs.letterSpacing && cs.letterSpacing !== 'normal' ? ` letter-spacing="${cs.letterSpacing}"` : '';
                     const fontStyle = cs.fontStyle === 'italic' ? ' font-style="italic"' : '';
                     const elOp = parseFloat(cs.opacity);
-                    const opAttr = (!isNaN(elOp) && elOp < 0.999) ? ` opacity="${elOp.toFixed(2)}"` : '';
+                    const opAttr = (!Number.isNaN(elOp) && elOp < 0.999) ? ` opacity="${elOp.toFixed(2)}"` : '';
                     const bgParsed = cssColorToSvgFill(cs.backgroundColor, 1);
                     const hasBg = bgParsed.opacity > 0.01 && cs.backgroundColor !== 'transparent';
                     const bwPx = parseFloat(cs.borderTopWidth) || 0;
@@ -5211,7 +5454,7 @@
                 }
                 out += `</g>`;
 
-                if (state.layout === 'sheet') {
+                if (isSheet) {
                     const mcs = window.getComputedStyle(mapWrap);
                     const mr = mapWrap.getBoundingClientRect();
                     const mx1 = mr.left - frameRect.left, my1 = mr.top - frameRect.top;
@@ -5223,6 +5466,9 @@
                         out += `<rect x="${(mx1 + 2.4).toFixed(1)}" y="${(my1 + 2.4).toFixed(1)}" width="${(mx2 - mx1 - 4.8).toFixed(1)}" height="${(my2 - my1 - 4.8).toFixed(1)}" fill="none" stroke="${mbCol.fill}" stroke-width="0.9"/>`;
                     } else {
                         out += `<rect x="${mx1.toFixed(1)}" y="${my1.toFixed(1)}" width="${(mx2 - mx1).toFixed(1)}" height="${(my2 - my1).toFixed(1)}" fill="none" stroke="${mbCol.fill}" stroke-width="${mbw.toFixed(2)}"/>`;
+                    }
+                    if (isMapOnly) {
+                        out += renderSheetHeaderSvg();
                     }
                 } else {
                     // Dyskretny podpis autora w lewym dolnym rogu na eksporcie pełnoekranowym
@@ -5246,43 +5492,45 @@
                 const lineY = sbY + sbH - 9;
                 out += `<g><rect x="${sbX.toFixed(1)}" y="${sbY.toFixed(1)}" width="${sbW.toFixed(1)}" height="${sbH.toFixed(1)}" rx="5" fill="#ffffff" fill-opacity="0.9" stroke="#334155" stroke-width="0.7"/><text x="${(sbX + sbW / 2).toFixed(1)}" y="${(sbY + 11.5).toFixed(1)}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="9" font-weight="700" fill="#0f172a">${escapeHtml(sLabel)}</text><rect x="${lineX.toFixed(1)}" y="${lineY.toFixed(1)}" width="${(sW / 2).toFixed(1)}" height="5" fill="#0f172a" stroke="#0f172a" stroke-width="0.8"/><rect x="${(lineX + sW / 2).toFixed(1)}" y="${lineY.toFixed(1)}" width="${(sW / 2).toFixed(1)}" height="5" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/></g>`;
 
-                if (state.layout === 'sheet') {
-                    const legWrap = document.getElementById('sheet-legend-wrap');
-                    const lwr = legWrap.getBoundingClientRect();
-                    const lwcs = window.getComputedStyle(legWrap);
-                    out += renderCssBorderLine(lwr.left - frameRect.left, lwr.top - frameRect.top, lwr.right - frameRect.left, lwr.top - frameRect.top, parseFloat(lwcs.borderTopWidth) || 0, lwcs.borderTopStyle, lwcs.borderTopColor, false);
-                    out += renderCssBorderLine(lwr.left - frameRect.left, lwr.bottom - frameRect.top, lwr.right - frameRect.left, lwr.bottom - frameRect.top, parseFloat(lwcs.borderBottomWidth) || 0, lwcs.borderBottomStyle, lwcs.borderBottomColor, false);
+                if (isSheet) {
+                    if (legWrap && lwr && lwr.width > 0 && lwr.height > 0) {
+                        const lwcs = window.getComputedStyle(legWrap);
+                        out += renderCssBorderLine(lwr.left - frameRect.left, lwr.top - frameRect.top, lwr.right - frameRect.left, lwr.top - frameRect.top, parseFloat(lwcs.borderTopWidth) || 0, lwcs.borderTopStyle, lwcs.borderTopColor, false);
+                        out += renderCssBorderLine(lwr.left - frameRect.left, lwr.bottom - frameRect.top, lwr.right - frameRect.left, lwr.bottom - frameRect.top, parseFloat(lwcs.borderBottomWidth) || 0, lwcs.borderBottomStyle, lwcs.borderBottomColor, false);
 
-                    const symsWrap = document.getElementById('sheet-symbols');
-                    const swr = symsWrap.getBoundingClientRect();
-                    const swcs = window.getComputedStyle(symsWrap);
-                    out += renderCssBorderLine(swr.left - frameRect.left, swr.bottom - frameRect.top, swr.right - frameRect.left, swr.bottom - frameRect.top, parseFloat(swcs.borderBottomWidth) || 0, swcs.borderBottomStyle, swcs.borderBottomColor, false);
+                        out += `<g clip-path="url(#export-legend-clip)">`;
+                        const symsWrap = document.getElementById('sheet-symbols');
+                        const swr = symsWrap.getBoundingClientRect();
+                        const swcs = window.getComputedStyle(symsWrap);
+                        out += renderCssBorderLine(swr.left - frameRect.left, swr.bottom - frameRect.top, swr.right - frameRect.left, swr.bottom - frameRect.top, parseFloat(swcs.borderBottomWidth) || 0, swcs.borderBottomStyle, swcs.borderBottomColor, false);
 
-                    for (const sit of document.querySelectorAll('#sheet-symbols .sheet-symbol-item')) {
-                        const r = sit.getBoundingClientRect();
-                        if (!r.width || !r.height) continue;
-                        const sx = r.left - frameRect.left, sy = r.top - frameRect.top;
-                        const inlineSvg = sit.querySelector('svg');
-                        const sw = inlineSvg ? (parseFloat(inlineSvg.getAttribute('width')) || 14) : 0;
-                        const sh = inlineSvg ? (parseFloat(inlineSvg.getAttribute('height')) || 10) : 0;
-                        if (inlineSvg) {
-                            const vb = inlineSvg.getAttribute('viewBox') || `0 0 ${sw} ${sh}`;
-                            out += `<svg x="${sx.toFixed(1)}" y="${(sy + (r.height - sh) / 2).toFixed(1)}" width="${sw}" height="${sh}" viewBox="${vb}">${inlineSvg.innerHTML}</svg>`;
+                        for (const sit of document.querySelectorAll('#sheet-symbols .sheet-symbol-item')) {
+                            const r = sit.getBoundingClientRect();
+                            if (!r.width || !r.height) continue;
+                            const sx = r.left - frameRect.left, sy = r.top - frameRect.top;
+                            const inlineSvg = sit.querySelector('svg');
+                            const sw = inlineSvg ? (parseFloat(inlineSvg.getAttribute('width')) || 14) : 0;
+                            const sh = inlineSvg ? (parseFloat(inlineSvg.getAttribute('height')) || 10) : 0;
+                            if (inlineSvg) {
+                                const vb = inlineSvg.getAttribute('viewBox') || `0 0 ${sw} ${sh}`;
+                                out += `<svg x="${sx.toFixed(1)}" y="${(sy + (r.height - sh) / 2).toFixed(1)}" width="${sw}" height="${sh}" viewBox="${escapeHtml(vb)}">${serializeSvgChildren(inlineSvg)}</svg>`;
+                            }
+                            out += `<text x="${(sx + sw + 4).toFixed(1)}" y="${(sy + r.height / 2 + 2.6).toFixed(1)}" font-family="Inter, Arial, sans-serif" font-size="7.6" fill="#222222">${escapeHtml((sit.textContent || '').trim())}</text>`;
                         }
-                        out += `<text x="${(sx + sw + 4).toFixed(1)}" y="${(sy + r.height / 2 + 2.6).toFixed(1)}" font-family="Inter, Arial, sans-serif" font-size="7.6" fill="#222222">${escapeHtml((sit.textContent || '').trim())}</text>`;
-                    }
-                    const gridEl = document.getElementById('sheet-legend-grid');
-                    const legFz = gridEl ? (parseFloat(window.getComputedStyle(gridEl).fontSize) || 7.0) : 7.0;
-                    for (const it of document.querySelectorAll('#sheet-legend-grid .sheet-legend-item')) {
-                        const r = it.getBoundingClientRect();
-                        if (!r.width || !r.height) continue;
-                        const ix = r.left - frameRect.left, iy = r.top - frameRect.top;
-                        const svgSw = it.querySelector('svg rect');
-                        const fill = svgSw ? svgSw.getAttribute('fill') : '#e2e8f0';
-                        const label = it.querySelector('span') ? it.querySelector('span').textContent : '';
-                        const txtW = Math.max(10, r.width - 17);
-                        out += `<rect x="${ix.toFixed(1)}" y="${(iy + Math.max(0, (r.height - 9) / 2)).toFixed(1)}" width="12" height="9" fill="${fill}" stroke="#334155" stroke-width="0.6"/>`;
-                        out += `<svg x="${(ix + 15).toFixed(1)}" y="${iy.toFixed(1)}" width="${txtW.toFixed(1)}" height="${(r.height + 1).toFixed(1)}" overflow="hidden"><text x="0" y="${(r.height / 2 + legFz * 0.34).toFixed(1)}" font-family="Inter, Arial, sans-serif" font-size="${legFz.toFixed(2)}" fill="#111111">${escapeHtml(label)}</text></svg>`;
+                        const gridEl = document.getElementById('sheet-legend-grid');
+                        const legFz = gridEl ? (parseFloat(window.getComputedStyle(gridEl).fontSize) || 7.0) : 7.0;
+                        for (const it of document.querySelectorAll('#sheet-legend-grid .sheet-legend-item')) {
+                            const r = it.getBoundingClientRect();
+                            if (!r.width || !r.height) continue;
+                            const ix = r.left - frameRect.left, iy = r.top - frameRect.top;
+                            const svgSw = it.querySelector('svg rect');
+                            const fill = svgSw ? (svgSw.getAttribute('fill') || '#e2e8f0') : '#e2e8f0';
+                            const label = it.querySelector('span') ? it.querySelector('span').textContent : '';
+                            const txtW = Math.max(10, r.width - 17);
+                            out += `<rect x="${ix.toFixed(1)}" y="${(iy + Math.max(0, (r.height - 9) / 2)).toFixed(1)}" width="12" height="9" fill="${escapeHtml(fill)}" stroke="#334155" stroke-width="0.6"/>`;
+                            out += `<svg x="${(ix + 15).toFixed(1)}" y="${iy.toFixed(1)}" width="${txtW.toFixed(1)}" height="${(r.height + 1).toFixed(1)}" overflow="hidden"><text x="0" y="${(r.height / 2 + legFz * 0.34).toFixed(1)}" font-family="Inter, Arial, sans-serif" font-size="${legFz.toFixed(2)}" fill="#111111">${escapeHtml(label)}</text></svg>`;
+                        }
+                        out += `</g>`;
                     }
 
                     const footEl = document.querySelector('.sheet-footer');
@@ -5321,6 +5569,7 @@
 
             function exportSvg() {
                 try {
+                    syncOverlaysNow();
                     const { svg } = buildExportSvgString();
                     downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'mapa_polski_etnograficzna.svg');
                     showToast('Wyeksportowano plik SVG.');
@@ -5332,6 +5581,7 @@
 
             function exportPng() {
                 try {
+                    syncOverlaysNow();
                     const { svg, w, h } = buildExportSvgString();
                     const maxDim = Math.max(w, h) || 1;
                     const scale = Math.min(2.6, 6000 / maxDim);
@@ -5409,6 +5659,7 @@
                 if (!el) return;
                 if (state.printLayout === 'sidebar') el.textContent = 'Mapa po lewej, pionowy panel boczny z tytułem i legendą po prawej.';
                 else if (state.printLayout === 'editorial') el.textContent = 'Wyśrodkowany tytuł z podwójną linią, legenda nad mapą i podwójna ramka.';
+                else if (state.printLayout === 'map-only') el.textContent = 'Maksymalna mapa bez legendy — tytuł umieszczony dyskretnie w lewym górnym rogu mapy.';
                 else el.textContent = 'Tytuł u góry po lewej, mapa pośrodku, legenda na dole arkusza.';
             }
 
@@ -5550,12 +5801,20 @@
 
             function applyPresetObj(p, applyLiveLayers) {
                 if (!p || typeof p !== 'object') return;
-                if (applyLiveLayers && state.quiz.active) stopQuiz();
+                if (applyLiveLayers) {
+                    if (state.quiz.active) stopQuiz();
+                    pushUndoSnapshot();
+                    document.getElementById('county-assign-popover').classList.remove('is-open');
+                    if (state.inspectedLabelKey) {
+                        state.inspectedLabelKey = null;
+                        document.getElementById('label-inspector').classList.remove('is-open');
+                    }
+                }
                 if (['screen', 'print-color', 'print-bw'].includes(p.theme)) state.theme = p.theme;
                 if (['fullscreen', 'sheet'].includes(p.layout)) state.layout = p.layout;
                 if (['a4', 'a3'].includes(p.paper)) state.paper = p.paper;
                 if (['landscape', 'portrait'].includes(p.orientation)) state.orientation = p.orientation;
-                if (['classic', 'sidebar', 'editorial'].includes(p.printLayout)) state.printLayout = p.printLayout;
+                if (['classic', 'sidebar', 'editorial', 'map-only'].includes(p.printLayout)) state.printLayout = p.printLayout;
                 if (['standard', 'extended'].includes(p.subdivisionMode)) state.subdivisionMode = p.subdivisionMode;
                 if (['capitals', 'top30', 'extended42'].includes(p.cityPreset)) state.cityPreset = p.cityPreset;
                 if (['miasta', 'regiony'].includes(p.labelPriority)) state.labelPriority = p.labelPriority;
@@ -5580,7 +5839,7 @@
                     if (!src || typeof src !== 'object' || Array.isArray(src)) return;
                     for (const k of Object.keys(target)) {
                         const v = src[k];
-                        if (typeof v === 'number' && isFinite(v)) target[k] = Math.max(min, Math.min(max, v));
+                        if (typeof v === 'number' && Number.isFinite(v)) target[k] = Math.max(min, Math.min(max, v));
                     }
                 };
                 assignClamped(state.opacity, p.opacity, 10, 100);
@@ -5598,8 +5857,8 @@
                     const cleanOff = {};
                     for (const [k, v] of Object.entries(p.labelOffsets)) {
                         if (!isSafeObjectKey(k)) continue;
-                        if (v && typeof v === 'object' && typeof v.dx === 'number' && isFinite(v.dx) && typeof v.dy === 'number' && isFinite(v.dy)) {
-                            cleanOff[k] = { dx: v.dx, dy: v.dy };
+                        if (v && typeof v === 'object' && typeof v.dx === 'number' && Number.isFinite(v.dx) && typeof v.dy === 'number' && Number.isFinite(v.dy)) {
+                            cleanOff[k] = typeof v.wrapped === 'boolean' ? { dx: v.dx, dy: v.dy, wrapped: v.wrapped } : { dx: v.dx, dy: v.dy };
                         }
                     }
                     state.labelOffsets = cleanOff;
@@ -5610,8 +5869,8 @@
                         if (!isSafeObjectKey(k)) continue;
                         if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
                         const entry = {};
-                        if (typeof v.rot === 'number' && isFinite(v.rot)) entry.rot = Math.max(-90, Math.min(90, v.rot));
-                        if (typeof v.scale === 'number' && isFinite(v.scale)) entry.scale = Math.max(0.5, Math.min(2.0, v.scale));
+                        if (typeof v.rot === 'number' && Number.isFinite(v.rot)) entry.rot = Math.max(-90, Math.min(90, v.rot));
+                        if (typeof v.scale === 'number' && Number.isFinite(v.scale)) entry.scale = Math.max(0.5, Math.min(2.0, v.scale));
                         if (typeof v.bg === 'boolean') entry.bg = v.bg;
                         if (Object.keys(entry).length) cleanSt[k] = entry;
                     }
@@ -5619,7 +5878,7 @@
                 }
                 if (Array.isArray(p.forcedLabels)) state.forcedLabels = p.forcedLabels.filter(k => typeof k === 'string');
                 if (p.quizMode === 'find-region' || p.quizMode === 'identify-county') state.quizMode = p.quizMode;
-                if (typeof p.quizBestScore === 'number' && isFinite(p.quizBestScore) && p.quizBestScore >= 0) {
+                if (typeof p.quizBestScore === 'number' && Number.isFinite(p.quizBestScore) && p.quizBestScore >= 0) {
                     state.quizBestScore = Math.max(state.quizBestScore, Math.floor(p.quizBestScore));
                 }
                 if (
@@ -5898,8 +6157,12 @@
                 document.getElementById('btn-clear-spotlight').addEventListener('click', () => setSpotlightRegion(null));
                 document.getElementById('chk-reassign-mode').addEventListener('change', e => {
                     state.reassignMode = e.target.checked;
-                    if (state.reassignMode) showToast('Tryb edytora powiatów włączony — kliknij dowolny powiat.');
-                    else document.getElementById('county-assign-popover').classList.remove('is-open');
+                    if (state.reassignMode) {
+                        map.closePopup();
+                        showToast('Tryb edytora powiatów włączony — kliknij dowolny powiat.');
+                    } else {
+                        document.getElementById('county-assign-popover').classList.remove('is-open');
+                    }
                 });
                 document.getElementById('btn-reset-assign').addEventListener('click', () => {
                     if (Object.keys(state.customCountyMap).length) pushUndoSnapshot();
@@ -6036,7 +6299,10 @@
                     state.labelEditMode = e.target.checked;
                     document.body.classList.toggle('label-edit-active', state.labelEditMode);
                     if (!state.labelEditMode) closeLabelInspector();
-                    else showToast('Przeciągaj etykiety myszą lub kliknij, aby obrócić/zmienić rozmiar.');
+                    else {
+                        map.closePopup();
+                        showToast('Przeciągaj etykiety myszą lub kliknij, aby obrócić/zmienić rozmiar.');
+                    }
                 });
                 document.getElementById('btn-undo').addEventListener('click', performUndo);
                 document.getElementById('btn-reset-label-edits').addEventListener('click', () => {
@@ -6056,18 +6322,18 @@
 
                 // Inspektor etykiety
                 document.getElementById('insp-close-btn').addEventListener('click', closeLabelInspector);
-                let inspUndoArmed = true;
-                const armInspUndo = () => { inspUndoArmed = true; };
+                const armInspUndo = () => { state.inspUndoArmed = true; };
                 ['insp-rot', 'insp-scale'].forEach(id => {
                     const el = document.getElementById(id);
                     el.addEventListener('pointerdown', armInspUndo);
-                    el.addEventListener('keydown', armInspUndo);
+                    el.addEventListener('focus', armInspUndo);
+                    el.addEventListener('change', armInspUndo);
                 });
                 const applyInspChange = () => {
                     if (!state.inspectedLabelKey) return;
-                    if (inspUndoArmed) {
+                    if (state.inspUndoArmed) {
                         pushUndoSnapshot();
-                        inspUndoArmed = false;
+                        state.inspUndoArmed = false;
                     }
                     const rot = parseInt(document.getElementById('insp-rot').value, 10);
                     const sc = parseInt(document.getElementById('insp-scale').value, 10);
@@ -6083,7 +6349,7 @@
                 };
                 document.getElementById('insp-rot').addEventListener('input', applyInspChange);
                 document.getElementById('insp-scale').addEventListener('input', applyInspChange);
-                document.getElementById('insp-bg').addEventListener('change', () => { inspUndoArmed = true; applyInspChange(); });
+                document.getElementById('insp-bg').addEventListener('change', () => { state.inspUndoArmed = true; applyInspChange(); });
                 document.getElementById('insp-reset-btn').addEventListener('click', () => {
                     if (!state.inspectedLabelKey) return;
                     pushUndoSnapshot();
@@ -6153,6 +6419,7 @@
                 document.getElementById('inp-sheet-title').addEventListener('input', e => {
                     state.sheetTitle = e.target.value;
                     document.getElementById('sheet-title-display').textContent = state.sheetTitle || 'Mapa Polski';
+                    if (state.layout === 'sheet' && state.printLayout === 'map-only') scheduleLabelsUpdate();
                     scheduleSavePrefs();
                 });
                 document.getElementById('chk-legend-crop').addEventListener('change', e => {
@@ -6161,11 +6428,7 @@
                     scheduleSavePrefs();
                 });
                 document.getElementById('btn-print').addEventListener('click', () => {
-                    map.invalidateSize({ animate: false });
-                    autoFitSheetLegend();
-                    renderZaboryOverlay();
-                    renderCurvedRiverLabels();
-                    updateLabels();
+                    syncOverlaysNow();
                     setTimeout(() => window.print(), 80);
                 });
                 document.getElementById('btn-export-svg').addEventListener('click', exportSvg);
@@ -6201,9 +6464,11 @@
                     if (!state.resetArmed) {
                         state.resetArmed = true;
                         resetBtn.textContent = 'Kliknij ponownie, aby potwierdzić reset';
-                        setTimeout(() => { state.resetArmed = false; resetBtn.textContent = 'Zresetuj wszystkie ustawienia'; }, 3500);
+                        clearTimeout(state.resetArmTimer);
+                        state.resetArmTimer = setTimeout(() => { state.resetArmed = false; resetBtn.textContent = 'Zresetuj wszystkie ustawienia'; }, 3500);
                         return;
                     }
+                    clearTimeout(state.resetArmTimer);
                     clearTimeout(saveTimer);
                     try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
                     window.location.reload();
@@ -6217,23 +6482,35 @@
                     if (!file) return;
                     const reader = new FileReader();
                     reader.onload = () => {
+                        const prevWoj = state.lastWojData;
+                        const prevPow = state.lastPowData;
                         try {
                             const parsed = JSON.parse(reader.result);
                             if (!parsed || !Array.isArray(parsed.features) || !parsed.features.length) throw new Error('Brak tablicy features');
-                            const hasPolygons = parsed.features.some(f => f?.geometry && (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon'));
-                            if (!hasPolygons) throw new Error('Plik nie zawiera poligonów (Polygon/MultiPolygon).');
+                            const isValidPolyFeature = f =>
+                                f?.geometry &&
+                                (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon') &&
+                                Array.isArray(f.geometry.coordinates) &&
+                                f.geometry.coordinates.length > 0;
+                            if (!parsed.features.some(isValidPolyFeature)) throw new Error('Plik nie zawiera poprawnych poligonów (Polygon/MultiPolygon).');
                             state.geoLoadToken++;
-                            if (type === 'woj') state.localWoj = parsed;
-                            else state.localPow = parsed;
                             const wData = type === 'woj' ? parsed : (state.lastWojData || state.localWoj);
                             const pData = type === 'pow' ? parsed : (state.lastPowData || state.localPow);
                             if (wData && pData) {
                                 ingestGeoData(wData, pData);
+                                if (type === 'woj') state.localWoj = parsed;
+                                else state.localPow = parsed;
                                 showToast(type === 'woj' ? 'Zaktualizowano lokalne województwa.' : 'Zaktualizowano lokalne powiaty.');
                             } else {
+                                if (type === 'woj') state.localWoj = parsed;
+                                else state.localPow = parsed;
                                 showToast(`Wczytano plik ${type === 'woj' ? 'województw' : 'powiatów'} — dodaj jeszcze drugi plik.`);
                             }
                         } catch (err) {
+                            console.error(err);
+                            if (prevWoj && prevPow && (state.lastWojData !== prevWoj || state.lastPowData !== prevPow)) {
+                                try { ingestGeoData(prevWoj, prevPow); } catch (_) {}
+                            }
                             showToast('Nieprawidłowy plik GeoJSON (wymagane poligony w tablicy features).');
                         }
                     };
@@ -6255,10 +6532,12 @@
 
                 // Ukrywanie nakładek narożnych wyłącznie wtedy, gdy fizycznie nachodzi na nie otwarty popup
                 let activePopupEl = null;
+                const sheetHeaderEl = document.getElementById('sheet-header');
                 const cornerOverlayEls = [
                     document.getElementById('north-arrow'),
                     document.querySelector('.scale-bar'),
-                    document.getElementById('map-author-credit')
+                    document.getElementById('map-author-credit'),
+                    sheetHeaderEl
                 ].filter(Boolean);
                 updateCornerOverlaysForPopup = () => {
                     if (!activePopupEl || !document.body.contains(activePopupEl)) {
@@ -6268,6 +6547,10 @@
                     const pr = activePopupEl.getBoundingClientRect();
                     const pad = 4;
                     for (const el of cornerOverlayEls) {
+                        if (el === sheetHeaderEl && !(state.layout === 'sheet' && state.printLayout === 'map-only')) {
+                            el.classList.remove('is-obscured-by-popup');
+                            continue;
+                        }
                         const cs = window.getComputedStyle(el);
                         if (cs.display === 'none') {
                             el.classList.remove('is-obscured-by-popup');
@@ -6278,6 +6561,11 @@
                         el.classList.toggle('is-obscured-by-popup', overlaps);
                     }
                 };
+
+                document.getElementById('stage-scroll').addEventListener('scroll', () => {
+                    document.getElementById('county-assign-popover').classList.remove('is-open');
+                    if (state.inspectedLabelKey) closeLabelInspector();
+                }, { passive: true });
                 map.on('popupopen', ev => {
                     activePopupEl = ev.popup ? ev.popup.getElement() : null;
                     requestAnimationFrame(updateCornerOverlaysForPopup);
@@ -6316,6 +6604,12 @@
                 });
                 map.on('moveend zoomend viewreset', () => {
                     setDynamicOverlayOpacity('1');
+                    const c = map.getCenter();
+                    state.savedView = {
+                        lat: Number(c.lat.toFixed(4)),
+                        lng: Number(c.lng.toFixed(4)),
+                        zoom: Number(map.getZoom().toFixed(2))
+                    };
                     syncZoomUI();
                     updateScaleBar();
                     renderZaboryOverlay();
@@ -6339,13 +6633,7 @@
                     else if (state.activeCardRegionId) closeRegionCard();
                 });
 
-                const syncForPrint = () => {
-                    map.invalidateSize({ animate: false });
-                    autoFitSheetLegend();
-                    renderZaboryOverlay();
-                    renderCurvedRiverLabels();
-                    updateLabels();
-                };
+                const syncForPrint = syncOverlaysNow;
                 window.addEventListener('resize', refreshLayoutAndLabels);
                 window.addEventListener('beforeprint', syncForPrint);
                 window.addEventListener('afterprint', refreshLayoutAndLabels);
