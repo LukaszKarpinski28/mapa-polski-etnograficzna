@@ -526,6 +526,7 @@
             pointer-events: none;
             user-select: none;
             letter-spacing: 0.01em;
+            transition: opacity 0.15s ease;
         }
         html[data-theme="print-bw"] .map-author-credit { color: rgba(0, 0, 0, 0.65); }
         html[data-layout="sheet"] .map-author-credit { display: none; }
@@ -623,14 +624,13 @@
         .leaflet-control-zoom,
         .leaflet-control-attribution { display: none; }
 
-        /* Warstwa etykiet ponad wszystkimi pane Leaflet */
+        /* Warstwa etykiet osadzona w pane Leaflet (ponad markerami i liniami odniesienia, pod tooltipami i popupami) */
         #labels-overlay {
             position: absolute;
-            inset: 0;
-            overflow: hidden;
+            left: 0;
+            top: 0;
+            overflow: visible;
             pointer-events: none;
-            z-index: 700;
-            will-change: transform;
         }
 
         .map-label {
@@ -703,6 +703,10 @@
             color: #000000;
             border: 0.6px dashed #000000;
             background: rgba(255, 255, 255, 0.95);
+        }
+        html[data-theme="print-bw"] .lbl-skansen.lbl-no-bg {
+            background: transparent;
+            border-color: transparent;
         }
 
         .lbl-mountain {
@@ -817,6 +821,7 @@
             padding: 2px;
             z-index: 750;
             pointer-events: none;
+            transition: opacity 0.15s ease;
         }
         .north-arrow.is-hidden { display: none; }
 
@@ -834,6 +839,10 @@
             flex-direction: column;
             align-items: center;
             gap: 2px;
+            transition: opacity 0.15s ease;
+        }
+        .is-obscured-by-popup {
+            opacity: 0 !important;
         }
         .scale-bar-label {
             font-size: 9px;
@@ -1254,13 +1263,20 @@
         }
         .toast.is-open { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-        /* Popupy Leaflet */
+        /* Popupy i tooltipy Leaflet */
         .leaflet-popup-content-wrapper {
             border-radius: 10px;
             font-family: 'Inter', system-ui, sans-serif;
             font-size: 12px;
             color: #0f172a;
             box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+        }
+        .leaflet-tooltip {
+            font-family: 'Inter', system-ui, sans-serif;
+            font-size: 11.5px;
+            color: #0f172a;
+            border-radius: 7px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
         }
         .popup-action-btn {
             display: inline-block;
@@ -1319,12 +1335,18 @@
                 padding: 8mm 10mm 6mm !important;
                 width: 100vw !important;
                 height: 100vh !important;
+                overflow: hidden !important;
+                break-after: avoid;
+                page-break-after: avoid;
             }
             html[data-layout="fullscreen"] .sheet-frame {
                 padding: 0 !important;
             }
             html[data-layout="fullscreen"] .map-viewport-wrap {
                 height: 100% !important;
+            }
+            .is-obscured-by-popup {
+                opacity: 1 !important;
             }
         }
     </style>
@@ -1602,7 +1624,7 @@
                         <div id="macro-stats-body" style="margin-top:6px;font-size:11px;line-height:1.45;color:#334155;"></div>
                     </details>
 
-                    <details class="legend-details">
+                    <details class="legend-details" id="local-geo-details">
                         <summary>Pliki lokalne GeoJSON (offline)</summary>
                         <p class="hint-text" style="margin-bottom:6px;">Możesz podstawić własne pliki z PRG (EPSG:4326, np. z repozytorium <em>waszkiewiczja</em> lub <em>ppatrzyk</em>):</p>
                         <div style="display:flex;flex-direction:column;gap:6px;font-size:11px;">
@@ -2258,7 +2280,7 @@
                 { id: 'sierpc', name: 'Sierpc', full: 'Muzeum Wsi Mazowieckiej w Sierpcu', lat: 52.8631, lng: 19.6736, regId: 'mazowsze_pln', extRegId: 'zawkrzenskie' },
                 { id: 'klobka', name: 'Kłóbka', full: 'Kujawsko-Dobrzyński Park Etnograficzny', lat: 52.4567, lng: 19.0191, regId: 'kujawy' },
                 { id: 'dzekanowice', name: 'Dziekanowice', full: 'Wielkopolski Park Etnograficzny', lat: 52.5225, lng: 17.3766, regId: 'wielkopolska_sr' },
-                { id: 'wolsztyn', name: 'Wolsztyn', full: 'Skansen Budownictwa Ludowego Zachodniej Wielkopolski', lat: 52.1046, lng: 16.1011, regId: 'wielkopolska_sr' },
+                { id: 'wolsztyn', name: 'Wolsztyn', full: 'Skansen Budownictwa Ludowego Zachodniej Wielkopolski', lat: 52.1046, lng: 16.1011, regId: 'wielkopolska_pzd' },
                 { id: 'zielonagora', name: 'Ochla', full: 'Muzeum Etnograficzne w Zielonej Górze — Ochli', lat: 51.8797, lng: 15.4692, regId: 'ziemia_lubuska' },
                 { id: 'mauric', name: 'Maurzyce', full: 'Skansen w Maurzycach (Księżacy Łowiccy)', lat: 52.1436, lng: 19.8692, regId: 'lowickie' },
                 { id: 'lublin_sk', name: 'Lublin', full: 'Muzeum Wsi Lubelskiej', lat: 51.2583, lng: 22.5056, regId: 'lubelszczyzna' },
@@ -2464,6 +2486,8 @@
                 cachedNeighborData: null,
                 lastWojData: null,
                 lastPowData: null,
+                localWoj: null,
+                localPow: null,
                 neighborSourceLabel: 'Ładowanie…',
                 regionItems: [],
                 countyLayers: [],
@@ -2533,6 +2557,16 @@
             makePane('skansenPane', 580);
             makePane('citiesPane', 620);
             const leaderPaneEl = makePane('leaderPane', 650, { pointerEvents: 'none' });
+            const labelsPaneEl = makePane('labelsPane', 660, { pointerEvents: 'none' });
+            const labelsOverlayEl = document.getElementById('labels-overlay');
+            if (labelsOverlayEl) labelsPaneEl.appendChild(labelsOverlayEl);
+            map.getPane('tooltipPane').style.zIndex = '680';
+            map.getPane('popupPane').style.zIndex = '760';
+
+            L.Popup.mergeOptions({
+                autoPanPaddingTopLeft: L.point(16, 16),
+                autoPanPaddingBottomRight: L.point(64, 96)
+            });
 
             // Dedykowane nakładki SVG umieszczone w odpowiednich pane (gwarantują idealny z-index i eksport)
             const svgNS = 'http://www.w3.org/2000/svg';
@@ -2569,6 +2603,7 @@
                 const snap = {
                     labelOffsets: JSON.parse(JSON.stringify(state.labelOffsets)),
                     labelStyles: JSON.parse(JSON.stringify(state.labelStyles)),
+                    forcedLabels: [...state.forcedLabels],
                     customCountyMap: { ...state.customCountyMap }
                 };
                 state.undoStack.push(snap);
@@ -2583,7 +2618,10 @@
                 const countyChanged = JSON.stringify(prev.customCountyMap) !== JSON.stringify(state.customCountyMap);
                 state.labelOffsets = prev.labelOffsets;
                 state.labelStyles = prev.labelStyles;
+                state.forcedLabels = Array.isArray(prev.forcedLabels) ? prev.forcedLabels : [];
                 state.customCountyMap = prev.customCountyMap;
+                state.inspectedLabelKey = null;
+                document.getElementById('label-inspector').classList.remove('is-open');
                 const btn = document.getElementById('btn-undo');
                 if (btn) btn.disabled = state.undoStack.length === 0;
                 if (countyChanged) rebuildEtnoDerivedLayers(true);
@@ -2726,16 +2764,17 @@
                     (s, w) => `<line x1="0" y1="${s * 0.3}" x2="${s}" y2="${s * 0.3}" stroke="#111" stroke-width="${w}"/><circle cx="${s / 2}" cy="${s * 0.72}" r="0.9" fill="#111"/>`,
                     (s, w) => `<line x1="0" y1="0" x2="${s}" y2="0" stroke="#111" stroke-width="${w}"/><line x1="0" y1="${s / 2}" x2="${s}" y2="${s / 2}" stroke="#111" stroke-width="${w}"/><line x1="${s / 2}" y1="0" x2="${s / 2}" y2="${s / 2}" stroke="#111" stroke-width="${w}"/><line x1="0" y1="${s / 2}" x2="0" y2="${s}" stroke="#111" stroke-width="${w}"/>`
                 ];
-                const angles = [0, 45, -45, 22, -22, 68];
+                const angles = [0, 30, 60, 15, 75, 45];
                 const sizes = [6, 8, 10, 12];
                 const grays = ['#ffffff', '#fafafa', '#f3f4f6', '#eceff1'];
 
                 allIds.forEach((id, idx) => {
                     const recipe = recipes[idx % recipes.length];
-                    const ang = angles[Math.floor(idx / recipes.length) % angles.length];
-                    const size = sizes[idx % sizes.length];
-                    const sw = (idx % 3 === 0) ? 1.05 : 0.75;
-                    const bg = grays[idx % grays.length];
+                    const groupIdx = Math.floor(idx / recipes.length);
+                    const ang = angles[groupIdx % angles.length];
+                    const size = sizes[(idx + groupIdx) % sizes.length];
+                    const sw = ((idx + groupIdx) % 3 === 0) ? 1.05 : 0.75;
+                    const bg = grays[(idx + groupIdx) % grays.length];
                     html += `<pattern id="pat-reg-${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse" patternTransform="rotate(${ang})">` +
                         `<rect width="${size}" height="${size}" fill="${bg}"/>${recipe(size, sw)}</pattern>`;
                 });
@@ -2812,6 +2851,15 @@
             }
 
             function findVoivodeshipForPoint(lat, lng, feature) {
+                const rawCode = String(feature?.properties?.JPT_KOD_JE || feature?.properties?.teryt || feature?.properties?.kod || '').trim();
+                if (/^\d{3,7}$/.test(rawCode)) {
+                    const padded = rawCode.length === 3 ? '0' + rawCode : rawCode;
+                    if (TERYT_TO_WOJ[padded.slice(0, 2)]) return TERYT_TO_WOJ[padded.slice(0, 2)];
+                }
+                const propId = feature?.properties?.id;
+                if (typeof propId === 'string' && /^\d{4}$/.test(propId.trim())) {
+                    if (TERYT_TO_WOJ[propId.trim().slice(0, 2)]) return TERYT_TO_WOJ[propId.trim().slice(0, 2)];
+                }
                 if (state.lastWojData) {
                     for (const wf of state.lastWojData.features) {
                         if (pointInGeom(lng, lat, wf.geometry)) {
@@ -2834,15 +2882,6 @@
                             }
                         }
                     }
-                }
-                const rawCode = String(feature?.properties?.JPT_KOD_JE || feature?.properties?.teryt || feature?.properties?.kod || '').trim();
-                if (/^\d{3,7}$/.test(rawCode)) {
-                    const padded = rawCode.length === 3 ? '0' + rawCode : rawCode;
-                    if (TERYT_TO_WOJ[padded.slice(0, 2)]) return TERYT_TO_WOJ[padded.slice(0, 2)];
-                }
-                const propId = feature?.properties?.id;
-                if (typeof propId === 'string' && /^\d{4}$/.test(propId.trim())) {
-                    if (TERYT_TO_WOJ[propId.trim().slice(0, 2)]) return TERYT_TO_WOJ[propId.trim().slice(0, 2)];
                 }
                 return '';
             }
@@ -2994,22 +3033,37 @@
                     const ctr = bounds.getCenter();
                     anchors.push({ lat: ctr.lat, lng: ctr.lng, depth: 0 });
                 }
-                return { minLng, maxLng, minLat, maxLat, cols, rows, inside, dist, anchors };
+                return { minLng, maxLng, minLat, maxLat, dLng, dLat, cols, rows, inside, dist, anchors };
             }
 
             function isPointInRaster(raster, lat, lng) {
-                if (!raster) return false;
-                const c = Math.floor((lng - raster.minLng) / (raster.maxLng - raster.minLng) * raster.cols);
-                const r = Math.floor((raster.maxLat - lat) / (raster.maxLat - raster.minLat) * raster.rows);
+                if (!raster || !raster.dLng || !raster.dLat) return false;
+                const c = Math.floor((lng - raster.minLng) / raster.dLng * raster.cols);
+                const r = Math.floor((raster.maxLat - lat) / raster.dLat * raster.rows);
                 if (c < 0 || r < 0 || c >= raster.cols || r >= raster.rows) return false;
                 return raster.inside[r * raster.cols + c] === 1;
             }
 
+            // Krótsze nazwy bazowe dla podziału rozszerzonego (uniknięcie dublowania zakresów)
+            const EXTENDED_BASE_NAMES = {
+                pomorze_zach: 'Pomorze Zachodnie',
+                chelminska: 'Ziemia Chełmińska',
+                kaliskie: 'Ziemia Kaliska',
+                kurpie: 'Kurpie Zielone',
+                mazowsze_pln: 'Mazowsze Płockie',
+                sieradzkie: 'Ziemia Sieradzka',
+                piotrkowskie: 'Piotrkowskie',
+                czestochowskie: 'Ziemia Częstochowska',
+                krakowiacy: 'Krakowiacy Zachodni',
+                pogorzanie: 'Pogórzanie',
+                rzeszowiacy: 'Rzeszowiacy'
+            };
+
             // Budowa listy aktywnych regionów (podstawowy / rozszerzony)
             function rebuildActiveRegions() {
-                const list = state.subdivisionMode === 'extended'
-                    ? [...STD_REGIONS, ...EXTRA_REGIONS]
-                    : [...STD_REGIONS];
+                const isExt = state.subdivisionMode === 'extended';
+                const baseList = STD_REGIONS.map(r => (isExt && EXTENDED_BASE_NAMES[r.id]) ? { ...r, name: EXTENDED_BASE_NAMES[r.id] } : r);
+                const list = isExt ? [...baseList, ...EXTRA_REGIONS] : baseList;
                 regionById.clear();
                 for (const r of list) regionById.set(r.id, r);
                 const btnStd = document.getElementById('btn-sub-std');
@@ -3092,6 +3146,9 @@
             function applyRegionColors() {
                 const isBw = state.theme === 'print-bw';
                 etnoPaneEl.style.opacity = isBw ? '1' : String(state.opacity.etno / 100);
+                baseBgLayer.eachLayer(l => {
+                    if (l.setStyle) l.setStyle({ fillColor: isBw ? '#ffffff' : '#efefef' });
+                });
                 for (const c of state.countyLayers) {
                     c.layer.setStyle(getCountyStyle(c));
                 }
@@ -3135,6 +3192,7 @@
 
             // Budowanie danych pochodnych po wczytaniu lub zmianie przypisania powiatów
             function rebuildEtnoDerivedLayers(preserveCard) {
+                map.closePopup();
                 const activeRegs = rebuildActiveRegions();
                 const regBuckets = new Map();
                 const macroBuckets = new Map();
@@ -3460,8 +3518,10 @@
                 // Próba pobrania Eurostat GISCO 1:10M -> 1:20M -> Natural Earth 1:50M
                 let loaded = false;
                 for (const src of NEIGHBOR_SOURCES) {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 12000);
                     try {
-                        const resp = await fetch(src.url);
+                        const resp = await fetch(src.url, { signal: controller.signal });
                         if (token !== state.contextLoadToken) return;
                         if (!resp.ok) continue;
                         const data = await resp.json();
@@ -3474,6 +3534,8 @@
                         break;
                     } catch (err) {
                         // spróbuj kolejne źródło
+                    } finally {
+                        clearTimeout(timer);
                     }
                 }
 
@@ -3635,8 +3697,22 @@
                 let defsHtml = '', textsHtml = '';
                 for (const rv of state.riverPaths) {
                     const pts = rv.coords.map(c => map.latLngToLayerPoint(c));
-                    // Orientacja od lewej do prawej zapobiega odwróceniu tekstu do góry nogami
-                    if (pts[0].x > pts[pts.length - 1].x) pts.reverse();
+                    // Orientacja wg lokalnej stycznej w połowie długości ścieżki (zapobiega odwróceniu m.in. Wisły)
+                    let totalLen = 0;
+                    for (let i = 1; i < pts.length; i++) {
+                        totalLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+                    }
+                    let accLen = 0;
+                    let midDx = pts[pts.length - 1].x - pts[0].x;
+                    for (let i = 1; i < pts.length; i++) {
+                        const segLen = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+                        if (accLen + segLen >= totalLen * 0.5) {
+                            midDx = pts[i].x - pts[i - 1].x;
+                            break;
+                        }
+                        accLen += segLen;
+                    }
+                    if (midDx < 0) pts.reverse();
                     let d = `M ${(pts[0].x - x0).toFixed(1)},${(pts[0].y - y0).toFixed(1)}`;
                     for (let i = 1; i < pts.length; i++) d += ` L ${(pts[i].x - x0).toFixed(1)},${(pts[i].y - y0).toFixed(1)}`;
                     defsHtml += `<path id="rv-curve-${rv.id}" d="${d}"/>`;
@@ -3649,6 +3725,8 @@
 
             // Główne wczytanie województw i powiatów GeoJSON
             function ingestGeoData(wojData, powData) {
+                if (state.quiz.active) stopQuiz();
+                map.closePopup();
                 state.lastWojData = wojData;
                 state.lastPowData = powData;
 
@@ -3765,6 +3843,8 @@
                         fetchJsonWithFallback(POW_URLS)
                     ]);
                     if (token !== state.geoLoadToken) return;
+                    state.localWoj = null;
+                    state.localPow = null;
                     ingestGeoData(wojData, powData);
                 } catch (err) {
                     if (token !== state.geoLoadToken) return;
@@ -3798,7 +3878,7 @@
                         if (!out.includes(wrapped)) out.push(wrapped);
                     }
                 }
-                if (clean.includes('-')) {
+                if (clean.includes('-') && !clean.includes(' ')) {
                     const hy = clean.replace('-', '-\n');
                     if (!out.includes(hy)) out.push(hy);
                 }
@@ -3830,7 +3910,6 @@
             function updateLabels() {
                 const overlay = document.getElementById('labels-overlay');
                 const measurer = document.getElementById('label-measurer');
-                overlay.style.transform = '';
                 overlay.innerHTML = '';
                 leaderSvg.innerHTML = '';
                 state.hiddenLabelMeta = [];
@@ -3841,6 +3920,10 @@
 
                 const tl = map.containerPointToLayerPoint([0, 0]);
                 const x0 = tl.x, y0 = tl.y;
+                overlay.style.left = `${x0}px`;
+                overlay.style.top = `${y0}px`;
+                overlay.style.width = `${mw}px`;
+                overlay.style.height = `${mh}px`;
                 leaderSvg.style.left = `${x0}px`;
                 leaderSvg.style.top = `${y0}px`;
                 leaderSvg.setAttribute('width', mw);
@@ -3853,6 +3936,7 @@
                 const gScale = (state.fonts.global / 100) * resScale;
                 const maxCityTier = state.cityPreset === 'capitals' ? 1 : (state.cityPreset === 'top30' ? 2 : 3);
                 const forcedSet = new Set(state.forcedLabels);
+                const mapBounds = map.getBounds();
 
                 const buildTasks = [];
 
@@ -3875,6 +3959,7 @@
                 // Województwa
                 if (state.showWojLabels) {
                     for (const w of state.wojItems) {
+                        if (!w.bounds.intersects(mapBounds)) continue;
                         const key = `woj:${w.id}`;
                         const st = state.labelStyles[key] || {};
                         const baseFz = 10.5 * gScale * (state.fonts.woj / 100) * (st.scale || 1);
@@ -3888,6 +3973,7 @@
                 // Regiony etnograficzne (ukryte podczas quizu)
                 if (state.showEtnoLabels && !state.quiz.active) {
                     for (const r of state.regionItems) {
+                        if (!r.bounds.intersects(mapBounds)) continue;
                         const key = `etno:${r.id}`;
                         const st = state.labelStyles[key] || {};
                         const hasBg = st.bg !== undefined ? st.bg : (state.theme === 'print-bw');
@@ -3902,9 +3988,10 @@
                 // Zabory
                 if (state.showZabory && state.showZaboryLabels) {
                     for (const z of ZABORY) {
+                        const pt = map.latLngToContainerPoint(z.labelPos);
+                        if (pt.x < -40 || pt.x > mw + 40 || pt.y < -40 || pt.y > mh + 40) continue;
                         const key = `zabory:${z.id}`;
                         const st = state.labelStyles[key] || {};
-                        const pt = map.latLngToContainerPoint(z.labelPos);
                         const baseFz = 10.2 * gScale * (st.scale || 1);
                         buildTasks.push({
                             key, kind: 'zabory', text: z.name, cls: `map-label lbl-zabory ${st.bg === false ? 'lbl-no-bg' : ''}`,
@@ -3947,6 +4034,7 @@
                     for (const rv of RIVERS) {
                         const mid = rv.coords[Math.floor(rv.coords.length / 2)];
                         const pt = map.latLngToContainerPoint(mid);
+                        if (pt.x < -40 || pt.x > mw + 40 || pt.y < -40 || pt.y > mh + 40) continue;
                         const key = `river:${rv.id}`;
                         const st = state.labelStyles[key] || {};
                         buildTasks.push({
@@ -4032,6 +4120,7 @@
 
                     // Przeciąganie / inspektor w trybie edycji (blokuje jednoczesne przesuwanie mapy)
                     el.addEventListener('click', ev => { if (state.labelEditMode) ev.stopPropagation(); });
+                    el.addEventListener('dblclick', ev => { if (state.labelEditMode) ev.stopPropagation(); });
                     el.addEventListener('mousedown', ev => { if (state.labelEditMode) ev.stopPropagation(); });
                     el.addEventListener('touchstart', ev => { if (state.labelEditMode) ev.stopPropagation(); }, { passive: true });
                     el.addEventListener('pointerdown', ev => {
@@ -4106,11 +4195,13 @@
 
                     if (off) {
                         const box = computeRotatedBox(anc.x + off.dx, anc.y + off.dy, w, h, t.rot);
+                        if (box.x2 < 0 || box.x1 > mw || box.y2 < 0 || box.y1 > mh) return false;
                         commitLabel(t, box, v.text, fz, state.leaderLines ? anc : null);
                         return true;
                     }
                     if (t.forced) {
                         const box = computeRotatedBox(anc.x, anc.y - (t.dotR ? t.dotR + h / 2 + 2 : 0), w, h, t.rot);
+                        if (box.x2 < 0 || box.x1 > mw || box.y2 < 0 || box.y1 > mh) return false;
                         commitLabel(t, box, v.text, fz, null);
                         return true;
                     }
@@ -4160,14 +4251,16 @@
                     const fz = t.baseFz * sc;
 
                     if (off) {
-                        const v = t.variants[t.variants.length - 1] || t.variants[0];
+                        const v = t.variants[1] || t.variants[0];
                         const box = computeRotatedBox(baseAnc.x + off.dx, baseAnc.y + off.dy, v.w * sc, v.h * sc, t.rot);
+                        if (box.x2 < 0 || box.x1 > mw || box.y2 < 0 || box.y1 > mh) return false;
                         commitLabel(t, box, v.text, fz, state.leaderLines ? baseAnc : null);
                         return true;
                     }
                     if (t.forced) {
                         const v = t.variants[0];
                         const box = computeRotatedBox(baseAnc.x, baseAnc.y, v.w * sc, v.h * sc, t.rot);
+                        if (box.x2 < 0 || box.x1 > mw || box.y2 < 0 || box.y1 > mh) return false;
                         commitLabel(t, box, v.text, fz, null);
                         return true;
                     }
@@ -4625,6 +4718,9 @@
                 state.quiz.savedEtnoLabels = chkEtno.checked;
                 state.showEtnoLabels = false;
                 chkEtno.checked = false;
+                chkEtno.disabled = true;
+                document.getElementById('chk-reassign-mode').disabled = true;
+                document.getElementById('chk-label-edit').disabled = true;
                 document.getElementById('chk-quiz-toggle').checked = true;
                 const hq = document.getElementById('btn-header-quiz');
                 if (hq) { hq.textContent = 'Zakończ quiz'; hq.classList.remove('btn-accent'); hq.classList.add('btn-danger'); }
@@ -4646,6 +4742,9 @@
                 document.getElementById('chk-quiz-toggle').checked = false;
                 const hq = document.getElementById('btn-header-quiz');
                 if (hq) { hq.textContent = 'Quiz'; hq.classList.remove('btn-danger'); hq.classList.add('btn-accent'); }
+                document.getElementById('chk-etno-nazwy').disabled = false;
+                document.getElementById('chk-reassign-mode').disabled = false;
+                document.getElementById('chk-label-edit').disabled = false;
                 if (typeof state.quiz.savedEtnoLabels === 'boolean') {
                     state.showEtnoLabels = state.quiz.savedEtnoLabels;
                     document.getElementById('chk-etno-nazwy').checked = state.showEtnoLabels;
@@ -4720,6 +4819,10 @@
             function handleQuizOptionAnswer(regId) {
                 const q = state.quiz.question;
                 if (!q || q.solved || q.type !== 'identify-county') return;
+                if (!q.options.some(o => o.id === regId)) {
+                    showToast('Wybierz jedną z czterech opcji w panelu quizu.');
+                    return;
+                }
                 q.attempts++;
                 if (regId === q.targetRegId) {
                     const pts = q.attempts === 1 && q.hintLevel === 0 ? 10 : (q.attempts === 1 ? 6 : 4);
@@ -4748,7 +4851,8 @@
                         q.hintText = `Podpowiedź: ${counties.length} pow.${voivs.length ? ` (m.in. woj. ${voivs.join(', ')})` : ''}.`;
                     } else if (q.hintLevel === 2) {
                         const mb = L.latLngBounds([]);
-                        for (const c of state.countyLayers) if (c.reg && c.reg.macro === q.targetReg.macro) mb.extend(c.bounds);
+                        const targetMacro = q.targetReg.reg ? q.targetReg.reg.macro : q.targetReg.macro;
+                        for (const c of state.countyLayers) if (c.reg && c.reg.macro === targetMacro) mb.extend(c.bounds);
                         if (mb.isValid()) map.fitBounds(mb, { padding: [35, 35], maxZoom: 7.4 });
                         if (!q.hintText.includes('Przybliżono')) q.hintText += ' Przybliżono widok do makroregionu.';
                     }
@@ -4964,6 +5068,8 @@
                 // Etykiety HTML -> SVG <text>
                 const labels = document.querySelectorAll('#labels-overlay .map-label');
                 for (const el of labels) {
+                    const wasInspected = el.classList.contains('is-inspected');
+                    if (wasInspected) el.classList.remove('is-inspected');
                     const lr = el.getBoundingClientRect();
                     const cs = window.getComputedStyle(el);
                     const cx = mapX + (lr.left - mapRect.left) + lr.width / 2;
@@ -4997,12 +5103,14 @@
                     }
                     const lh = fz * 1.14;
                     const startY = -((lines.length - 1) * lh) / 2 + fz * 0.35;
+                    const needsHalo = !hasBg && el.classList.contains('lbl-no-bg');
                     lines.forEach((ln, idx) => {
                         const y = startY + idx * lh;
-                        const halo = !hasBg ? ' stroke="#ffffff" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"' : '';
+                        const halo = needsHalo ? ' stroke="#ffffff" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"' : '';
                         out += `<text x="0" y="${y.toFixed(1)}" text-anchor="middle" font-family="${escapeHtml(ff)}" font-size="${fz.toFixed(1)}" font-weight="${fwTxt}"${fontStyle}${ls} fill="${textFill.fill}" fill-opacity="${textFill.opacity.toFixed(2)}"${halo}>${escapeHtml(ln)}</text>`;
                     });
                     out += `</g>`;
+                    if (wasInspected) el.classList.add('is-inspected');
                 }
                 out += `</g>`;
 
@@ -5136,7 +5244,12 @@
                         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
                         URL.revokeObjectURL(url);
                         canvas.toBlob(pngBlob => {
-                            if (pngBlob) { downloadBlob(pngBlob, 'mapa_polski_etnograficzna.png'); showToast(`Wyeksportowano PNG (${canvas.width}×${canvas.height} px).`); }
+                            if (pngBlob) {
+                                downloadBlob(pngBlob, 'mapa_polski_etnograficzna.png');
+                                showToast(`Wyeksportowano PNG (${canvas.width}×${canvas.height} px).`);
+                            } else {
+                                showToast('Nie udało się wygenerować pliku PNG — użyj eksportu SVG lub PDF.');
+                            }
                         }, 'image/png');
                     };
                     img.onerror = () => { URL.revokeObjectURL(url); showToast('Nie udało się wyrenderować PNG — użyj eksportu SVG lub PDF.'); };
@@ -5212,8 +5325,7 @@
                 document.getElementById('val-zoom').textContent = z.toFixed(2);
             }
 
-            function applyThemeStyles() {
-                document.documentElement.setAttribute('data-theme', state.theme);
+            function syncThemeUI() {
                 const isBw = state.theme === 'print-bw';
                 document.getElementById('rng-opacity').disabled = isBw;
                 document.getElementById('rng-saturation').disabled = isBw;
@@ -5221,6 +5333,11 @@
                 if (isBw) hint.innerHTML = 'Tryb <strong>Druk B&amp;W</strong> używa unikalnych wektorowych wzorów kreskowania SVG — ostrych na każdej domowej drukarce (suwaki krycia i nasycenia są w tym trybie nieaktywne).';
                 else if (state.theme === 'print-color') hint.innerHTML = 'Tryb <strong>Druk kolor</strong> stosuje jasne pastelowe odcienie oszczędzające tusz oraz klasyczną czcionkę szeryfową.';
                 else hint.innerHTML = 'Tryb <strong>Ekran</strong> jest zoptymalizowany pod czytelną pracę w przeglądarce i żywe kolory wektorowe.';
+            }
+
+            function applyThemeStyles() {
+                document.documentElement.setAttribute('data-theme', state.theme);
+                syncThemeUI();
 
                 applyRegionColors();
                 rebuildCityMarkers();
@@ -5229,9 +5346,13 @@
                 renderZaboryOverlay();
                 renderCurvedRiverLabels();
                 renderLegends();
+                if (state.activeCardRegionId && regionById.has(state.activeCardRegionId)) {
+                    openRegionCard(state.activeCardRegionId);
+                }
                 scheduleLabelsUpdate();
             }
 
+            let updateCornerOverlaysForPopup = () => {};
             let refreshTimer = null;
             function refreshLayoutAndLabels() {
                 clearTimeout(refreshTimer);
@@ -5242,6 +5363,7 @@
                     renderCurvedRiverLabels();
                     renderLegends();
                     scheduleLabelsUpdate();
+                    updateCornerOverlaysForPopup();
                 }, 60);
             }
 
@@ -5386,8 +5508,17 @@
                 if (typeof p.quizBestScore === 'number' && isFinite(p.quizBestScore) && p.quizBestScore >= 0) {
                     state.quizBestScore = Math.max(state.quizBestScore, Math.floor(p.quizBestScore));
                 }
-                if (p.savedView && isFinite(p.savedView.lat) && isFinite(p.savedView.lng) && isFinite(p.savedView.zoom)) {
-                    state.savedView = p.savedView;
+                if (
+                    p.savedView &&
+                    typeof p.savedView.lat === 'number' && Number.isFinite(p.savedView.lat) &&
+                    typeof p.savedView.lng === 'number' && Number.isFinite(p.savedView.lng) &&
+                    typeof p.savedView.zoom === 'number' && Number.isFinite(p.savedView.zoom)
+                ) {
+                    state.savedView = {
+                        lat: Math.max(-85, Math.min(85, p.savedView.lat)),
+                        lng: Math.max(-180, Math.min(180, p.savedView.lng)),
+                        zoom: Math.max(4.8, Math.min(10.5, p.savedView.zoom))
+                    };
                 }
 
                 const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val; };
@@ -5450,6 +5581,7 @@
                     state.showCountyGrid ? map.addLayer(powiatyGridLayer) : map.removeLayer(powiatyGridLayer);
                     state.showMacroBorders ? map.addLayer(macroBorderGroup) : map.removeLayer(macroBorderGroup);
                     state.showGraticule ? map.addLayer(graticuleLayer) : map.removeLayer(graticuleLayer);
+                    if (!state.spotlightEnabled) setSpotlightRegion(null);
                     applyThemeStyles();
                     if (state.savedView) map.setView([state.savedView.lat, state.savedView.lng], state.savedView.zoom);
                     refreshLayoutAndLabels();
@@ -5665,9 +5797,11 @@
                 });
                 document.getElementById('cap-reset-btn').addEventListener('click', () => {
                     if (!state.assignedCounty) return;
-                    pushUndoSnapshot();
-                    delete state.customCountyMap[state.assignedCounty.countyKey];
+                    const key = state.assignedCounty.countyKey;
                     document.getElementById('county-assign-popover').classList.remove('is-open');
+                    if (!Object.prototype.hasOwnProperty.call(state.customCountyMap, key)) return;
+                    pushUndoSnapshot();
+                    delete state.customCountyMap[key];
                     rebuildEtnoDerivedLayers(true);
                     scheduleSavePrefs();
                 });
@@ -5711,13 +5845,21 @@
                     document.getElementById('val-saturation').textContent = `${state.saturation.etno}%`;
                     applyRegionColors();
                     renderLegends();
+                    if (state.activeCardRegionId && regionById.has(state.activeCardRegionId)) {
+                        openRegionCard(state.activeCardRegionId);
+                    }
                     scheduleSavePrefs();
                 });
                 document.getElementById('btn-reset-colors').addEventListener('click', () => {
                     state.opacity.etno = 82; state.saturation.etno = 100;
                     document.getElementById('rng-opacity').value = '82'; document.getElementById('val-opacity').textContent = '82%';
                     document.getElementById('rng-saturation').value = '100'; document.getElementById('val-saturation').textContent = '100%';
-                    applyRegionColors(); renderLegends(); scheduleSavePrefs();
+                    applyRegionColors();
+                    renderLegends();
+                    if (state.activeCardRegionId && regionById.has(state.activeCardRegionId)) {
+                        openRegionCard(state.activeCardRegionId);
+                    }
+                    scheduleSavePrefs();
                 });
 
                 // Czcionki
@@ -5764,7 +5906,7 @@
                 });
                 document.getElementById('btn-undo').addEventListener('click', performUndo);
                 document.getElementById('btn-reset-label-edits').addEventListener('click', () => {
-                    if (Object.keys(state.labelOffsets).length || Object.keys(state.labelStyles).length) pushUndoSnapshot();
+                    if (Object.keys(state.labelOffsets).length || Object.keys(state.labelStyles).length || state.forcedLabels.length) pushUndoSnapshot();
                     state.labelOffsets = {}; state.labelStyles = {}; state.forcedLabels = [];
                     closeLabelInspector();
                     scheduleLabelsUpdate();
@@ -5772,6 +5914,7 @@
                     showToast('Zresetowano wszystkie przesunięcia i obroty etykiet.');
                 });
                 document.getElementById('btn-clear-forced').addEventListener('click', () => {
+                    if (state.forcedLabels.length) pushUndoSnapshot();
                     state.forcedLabels = [];
                     updateLabels();
                     scheduleSavePrefs();
@@ -5779,20 +5922,34 @@
 
                 // Inspektor etykiety
                 document.getElementById('insp-close-btn').addEventListener('click', closeLabelInspector);
+                let inspUndoArmed = true;
+                const armInspUndo = () => { inspUndoArmed = true; };
+                ['insp-rot', 'insp-scale'].forEach(id => {
+                    const el = document.getElementById(id);
+                    el.addEventListener('pointerdown', armInspUndo);
+                    el.addEventListener('keydown', armInspUndo);
+                });
                 const applyInspChange = () => {
                     if (!state.inspectedLabelKey) return;
+                    if (inspUndoArmed) {
+                        pushUndoSnapshot();
+                        inspUndoArmed = false;
+                    }
                     const rot = parseInt(document.getElementById('insp-rot').value, 10);
                     const sc = parseInt(document.getElementById('insp-scale').value, 10);
                     const bg = document.getElementById('insp-bg').checked;
                     document.getElementById('insp-rot-val').textContent = `${rot}°`;
                     document.getElementById('insp-scale-val').textContent = `${sc}%`;
                     state.labelStyles[state.inspectedLabelKey] = { rot, scale: sc / 100, bg };
+                    if (!state.forcedLabels.includes(state.inspectedLabelKey) && !state.labelOffsets[state.inspectedLabelKey]) {
+                        state.forcedLabels.push(state.inspectedLabelKey);
+                    }
                     updateLabels();
                     scheduleSavePrefs();
                 };
                 document.getElementById('insp-rot').addEventListener('input', applyInspChange);
                 document.getElementById('insp-scale').addEventListener('input', applyInspChange);
-                document.getElementById('insp-bg').addEventListener('change', applyInspChange);
+                document.getElementById('insp-bg').addEventListener('change', () => { inspUndoArmed = true; applyInspChange(); });
                 document.getElementById('insp-reset-btn').addEventListener('click', () => {
                     if (!state.inspectedLabelKey) return;
                     pushUndoSnapshot();
@@ -5871,6 +6028,7 @@
                 });
                 document.getElementById('btn-print').addEventListener('click', () => {
                     map.invalidateSize({ animate: false });
+                    autoFitSheetLegend();
                     renderZaboryOverlay();
                     renderCurvedRiverLabels();
                     updateLabels();
@@ -5920,7 +6078,6 @@
                 document.getElementById('inp-legend-search').addEventListener('input', renderLegends);
 
                 // Ponowienie pobierania / lokalne pliki GeoJSON
-                let localWoj = null, localPow = null;
                 const handleLocalFile = (type, file) => {
                     if (!file) return;
                     const reader = new FileReader();
@@ -5929,12 +6086,16 @@
                             const parsed = JSON.parse(reader.result);
                             if (!parsed || !Array.isArray(parsed.features) || !parsed.features.length) throw new Error('Brak tablicy features');
                             state.geoLoadToken++;
-                            if (type === 'woj') localWoj = parsed;
-                            else localPow = parsed;
-                            if (localWoj && localPow) { ingestGeoData(localWoj, localPow); showToast('Wczytano lokalne pliki GeoJSON.'); }
-                            else if (type === 'woj' && state.lastPowData) { ingestGeoData(localWoj, state.lastPowData); showToast('Zaktualizowano lokalne województwa.'); }
-                            else if (type === 'pow' && state.lastWojData) { ingestGeoData(state.lastWojData, localPow); showToast('Zaktualizowano lokalne powiaty.'); }
-                            else showToast(`Wczytano plik ${type === 'woj' ? 'województw' : 'powiatów'} — dodaj jeszcze drugi plik.`);
+                            if (type === 'woj') state.localWoj = parsed;
+                            else state.localPow = parsed;
+                            const wData = type === 'woj' ? parsed : (state.lastWojData || state.localWoj);
+                            const pData = type === 'pow' ? parsed : (state.lastPowData || state.localPow);
+                            if (wData && pData) {
+                                ingestGeoData(wData, pData);
+                                showToast(type === 'woj' ? 'Zaktualizowano lokalne województwa.' : 'Zaktualizowano lokalne powiaty.');
+                            } else {
+                                showToast(`Wczytano plik ${type === 'woj' ? 'województw' : 'powiatów'} — dodaj jeszcze drugi plik.`);
+                            }
                         } catch (err) {
                             showToast('Nieprawidłowy plik GeoJSON (brak tablicy features).');
                         }
@@ -5947,43 +6108,74 @@
                 document.getElementById('btn-retry-geo-side').addEventListener('click', loadGeoData);
                 document.getElementById('btn-open-local').addEventListener('click', () => {
                     document.getElementById('loading-overlay').classList.add('is-hidden');
+                    document.getElementById('sidebar').classList.remove('is-collapsed');
+                    document.getElementById('btn-expand-sidebar').classList.remove('is-visible');
                     document.querySelector('[data-tab="legenda"]').click();
-                    const det = document.querySelector('#tab-legenda details');
+                    const det = document.getElementById('local-geo-details');
                     if (det) det.open = true;
+                    refreshLayoutAndLabels();
+                });
+
+                // Ukrywanie nakładek narożnych wyłącznie wtedy, gdy fizycznie nachodzi na nie otwarty popup
+                let activePopupEl = null;
+                const cornerOverlayEls = [
+                    document.getElementById('north-arrow'),
+                    document.querySelector('.scale-bar'),
+                    document.getElementById('map-author-credit')
+                ].filter(Boolean);
+                updateCornerOverlaysForPopup = () => {
+                    if (!activePopupEl || !document.body.contains(activePopupEl)) {
+                        for (const el of cornerOverlayEls) el.classList.remove('is-obscured-by-popup');
+                        return;
+                    }
+                    const pr = activePopupEl.getBoundingClientRect();
+                    const pad = 4;
+                    for (const el of cornerOverlayEls) {
+                        const cs = window.getComputedStyle(el);
+                        if (cs.display === 'none') {
+                            el.classList.remove('is-obscured-by-popup');
+                            continue;
+                        }
+                        const er = el.getBoundingClientRect();
+                        const overlaps = !(pr.right + pad <= er.left || er.right + pad <= pr.left || pr.bottom + pad <= er.top || er.bottom + pad <= pr.top);
+                        el.classList.toggle('is-obscured-by-popup', overlaps);
+                    }
+                };
+                map.on('popupopen', ev => {
+                    activePopupEl = ev.popup ? ev.popup.getElement() : null;
+                    requestAnimationFrame(updateCornerOverlaysForPopup);
+                });
+                map.on('popupclose', ev => {
+                    const closedEl = ev.popup ? ev.popup.getElement() : null;
+                    if (!closedEl || closedEl === activePopupEl) {
+                        activePopupEl = null;
+                        updateCornerOverlaysForPopup();
+                    }
                 });
 
                 // Synchronizacja etykiet i nakładek podczas przesuwania/zoomu
-                let dragStartLatLng = null;
-                let dragStartPx = null;
+                // (#labels-overlay jest wewnątrz labelsPane, więc przesuwa się natywnie wraz z mapPane)
                 map.on('movestart', () => {
-                    dragStartLatLng = map.getCenter();
-                    dragStartPx = map.latLngToContainerPoint(dragStartLatLng);
                     document.getElementById('county-assign-popover').classList.remove('is-open');
+                    if (state.inspectedLabelKey) closeLabelInspector();
                 });
                 map.on('move', () => {
-                    if (!dragStartLatLng || !dragStartPx) return;
-                    const now = map.latLngToContainerPoint(dragStartLatLng);
-                    const overlay = document.getElementById('labels-overlay');
-                    overlay.style.transform = `translate3d(${(now.x - dragStartPx.x).toFixed(1)}px, ${(now.y - dragStartPx.y).toFixed(1)}px, 0)`;
+                    if (activePopupEl) updateCornerOverlaysForPopup();
                 });
                 map.on('zoomstart', () => {
-                    dragStartLatLng = null;
-                    dragStartPx = null;
                     document.getElementById('county-assign-popover').classList.remove('is-open');
+                    if (state.inspectedLabelKey) closeLabelInspector();
                     document.getElementById('labels-overlay').style.opacity = '0';
                 });
                 map.on('moveend zoomend viewreset', () => {
-                    dragStartLatLng = null;
-                    dragStartPx = null;
-                    const overlay = document.getElementById('labels-overlay');
-                    overlay.style.transform = '';
-                    overlay.style.opacity = '1';
+                    document.getElementById('labels-overlay').style.opacity = '1';
                     syncZoomUI();
                     updateScaleBar();
                     renderZaboryOverlay();
                     renderCurvedRiverLabels();
                     if (state.cropLegendToView) renderLegends();
                     scheduleLabelsUpdate();
+                    updateCornerOverlaysForPopup();
                     scheduleSavePrefs();
                 });
 
@@ -6003,10 +6195,12 @@
                 window.addEventListener('resize', refreshLayoutAndLabels);
                 window.addEventListener('beforeprint', () => {
                     map.invalidateSize({ animate: false });
+                    autoFitSheetLegend();
                     renderZaboryOverlay();
                     renderCurvedRiverLabels();
                     updateLabels();
                 });
+                window.addEventListener('afterprint', refreshLayoutAndLabels);
             }
 
             // Start aplikacji
@@ -6018,6 +6212,7 @@
                 } catch (_) {}
                 rebuildActiveRegions();
                 document.documentElement.setAttribute('data-theme', state.theme);
+                syncThemeUI();
                 document.documentElement.setAttribute('data-layout', state.layout);
                 document.documentElement.setAttribute('data-paper', state.paper);
                 document.documentElement.setAttribute('data-orientation', state.orientation);
