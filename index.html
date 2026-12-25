@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl" data-theme="screen" data-layout="fullscreen" data-paper="a4" data-orientation="landscape" data-print-layout="classic">
+<html lang="pl" data-theme="screen" data-layout="fullscreen" data-paper="a4" data-orientation="landscape" data-print-layout="classic" data-sheet-legend="off">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -893,8 +893,8 @@
             min-width: 0;
             overflow: hidden;
         }
-        html[data-layout="sheet"] .sheet-legend-wrap { display: flex; grid-area: legend; }
-        html[data-layout="sheet"][data-orientation="portrait"] .sheet-legend-wrap { max-height: 225px; }
+        html[data-layout="sheet"][data-sheet-legend="on"] .sheet-legend-wrap { display: flex; grid-area: legend; }
+        html[data-layout="sheet"][data-sheet-legend="on"][data-orientation="portrait"] .sheet-legend-wrap { max-height: 225px; }
 
         .sheet-symbols {
             display: flex;
@@ -949,127 +949,10 @@
         .sheet-footer-right { white-space: nowrap; flex-shrink: 0; }
         .sheet-author-credit { color: #64748b; }
 
-        /* 4 presety układu arkusza wydruku */
-        html[data-layout="sheet"][data-print-layout="classic"] .sheet-frame {
-            display: grid;
-            grid-template-columns: 1fr;
-            grid-template-rows: auto 1fr auto auto;
-            grid-template-areas:
-                "header"
-                "map"
-                "legend"
-                "footer";
-            gap: 6px 0;
-        }
+        /* 3 główne style arkusza wydruku (domyślnie bez legendy, adaptujące układ po jej włączeniu) */
 
-        html[data-layout="sheet"][data-print-layout="sidebar"] .sheet-frame {
-            display: grid;
-            grid-template-columns: 1fr 270px;
-            grid-template-rows: auto 1fr auto;
-            grid-template-areas:
-                "map header"
-                "map legend"
-                "footer footer";
-            gap: 0 14px;
-        }
-        html[data-layout="sheet"][data-print-layout="sidebar"][data-paper="a3"][data-orientation="landscape"] .sheet-frame {
-            grid-template-columns: 1fr 330px;
-        }
-        html[data-layout="sheet"][data-print-layout="sidebar"][data-orientation="portrait"] .sheet-frame {
-            grid-template-columns: 1fr 228px;
-        }
-        html[data-layout="sheet"][data-print-layout="sidebar"] .sheet-header {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 3px;
-            padding: 7px 0 7px;
-            border-top: 3px solid #0f172a;
-            border-bottom: 1px solid #cbd5e1;
-        }
-        html[data-layout="sheet"][data-print-layout="sidebar"] .sheet-title {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            font-size: 14px;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            line-height: 1.22;
-        }
-        html[data-layout="sheet"][data-print-layout="sidebar"] .sheet-subtitle {
-            white-space: normal;
-            font-size: 8.8px;
-            color: #64748b;
-        }
-        html[data-layout="sheet"][data-print-layout="sidebar"] .sheet-legend-wrap {
-            max-height: none;
-            height: 100%;
-            padding: 8px 0 4px;
-            border-top: none;
-            gap: 7px;
-        }
-        html[data-layout="sheet"][data-print-layout="sidebar"] .sheet-symbols {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 3.5px;
-            padding-bottom: 6px;
-            border-bottom: 1px solid #e2e8f0;
-            font-size: 7.7px;
-        }
-        html[data-layout="sheet"][data-print-layout="sidebar"] .sheet-footer {
-            margin-top: 6px;
-            padding-top: 5px;
-            border-top: 1px solid #cbd5e1;
-        }
-
-        html[data-layout="sheet"][data-print-layout="editorial"] .sheet-frame {
-            display: grid;
-            grid-template-columns: 1fr;
-            grid-template-rows: auto auto 1fr auto;
-            grid-template-areas:
-                "header"
-                "legend"
-                "map"
-                "footer";
-            gap: 6px 0;
-        }
-        html[data-layout="sheet"][data-print-layout="editorial"] .sheet-header {
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            gap: 3px;
-            padding: 8px 14px 7px;
-            border-top: 2px solid #0f172a;
-            border-bottom: 3px double #0f172a;
-        }
-        html[data-layout="sheet"][data-print-layout="editorial"] .sheet-title {
-            font-family: Georgia, 'Times New Roman', serif;
-            font-size: 16.5px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            line-height: 1.22;
-        }
-        html[data-layout="sheet"][data-print-layout="editorial"] .sheet-subtitle {
-            font-family: Georgia, 'Times New Roman', serif;
-            font-style: italic;
-            font-size: 9.4px;
-            letter-spacing: 0.03em;
-        }
-        html[data-layout="sheet"][data-print-layout="editorial"] .sheet-legend-wrap {
-            border-top: none;
-            border-bottom: 1px solid #94a3b8;
-            padding: 1px 0 6px;
-            max-height: 138px;
-        }
-        html[data-layout="sheet"][data-print-layout="editorial"][data-orientation="portrait"] .sheet-legend-wrap {
-            max-height: 185px;
-        }
-        html[data-layout="sheet"][data-print-layout="editorial"] .sheet-symbols {
-            justify-content: center;
-        }
-        html[data-layout="sheet"][data-print-layout="editorial"] .map-viewport-wrap {
-            border: 3px double #1e293b;
-        }
-
-        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-frame {
+        /* 1. KLASYCZNY — bez legendy: kartusz w lewym górnym rogu na mapie; z legendą: klasyczny układ pionowy */
+        html[data-layout="sheet"][data-print-layout="classic"][data-sheet-legend="off"] .sheet-frame {
             --sheet-pad-t: 8px;
             --sheet-pad-x: 10px;
             display: grid;
@@ -1081,7 +964,7 @@
             gap: 4px 0;
             padding: var(--sheet-pad-t) var(--sheet-pad-x) 6px;
         }
-        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-header {
+        html[data-layout="sheet"][data-print-layout="classic"][data-sheet-legend="off"] .sheet-header {
             position: absolute;
             top: calc(var(--sheet-pad-t, 8px) + 12px);
             left: calc(var(--sheet-pad-x, 10px) + 12px);
@@ -1099,30 +982,197 @@
             pointer-events: none;
             transition: opacity 0.15s ease;
         }
-        html[data-theme="print-bw"][data-layout="sheet"][data-print-layout="map-only"] .sheet-header {
+        html[data-theme="print-bw"][data-layout="sheet"][data-print-layout="classic"][data-sheet-legend="off"] .sheet-header {
             background: rgba(255, 255, 255, 0.97);
             border: 1.2px solid #000000;
             box-shadow: none;
         }
-        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-title {
+        html[data-layout="sheet"][data-print-layout="classic"][data-sheet-legend="off"] .sheet-title {
             font-size: 14.5px;
             line-height: 1.2;
         }
-        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-subtitle {
+        html[data-layout="sheet"][data-print-layout="classic"][data-sheet-legend="off"] .sheet-subtitle {
             white-space: normal;
             font-size: 8.8px;
             line-height: 1.25;
             color: #475569;
         }
-        html[data-theme="print-bw"][data-layout="sheet"][data-print-layout="map-only"] .sheet-subtitle {
+        html[data-theme="print-bw"][data-layout="sheet"][data-print-layout="classic"][data-sheet-legend="off"] .sheet-subtitle {
             color: #111111;
         }
-        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-legend-wrap {
-            display: none;
-        }
-        html[data-layout="sheet"][data-print-layout="map-only"] .sheet-footer {
+        html[data-layout="sheet"][data-print-layout="classic"][data-sheet-legend="off"] .sheet-footer {
             padding-top: 3px;
             border-top: none;
+        }
+
+        html[data-layout="sheet"][data-print-layout="classic"][data-sheet-legend="on"] .sheet-frame {
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: auto 1fr auto auto;
+            grid-template-areas:
+                "header"
+                "map"
+                "legend"
+                "footer";
+            gap: 6px 0;
+        }
+
+        /* 2. NOWOCZESNY — bezszeryfowy z grubą belką; bez legendy: pełnoszerokościowa mapa pod nagłówkiem; z legendą: panel boczny po prawej */
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="off"] .sheet-frame {
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: auto 1fr auto;
+            grid-template-areas:
+                "header"
+                "map"
+                "footer";
+            gap: 6px 0;
+            padding: 10px 12px 7px;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="off"] .sheet-header {
+            flex-direction: row;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 6px 0 5px;
+            border-top: 3px solid #0f172a;
+            border-bottom: 1px solid #cbd5e1;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="off"] .sheet-title {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            font-size: 15.5px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="off"] .sheet-subtitle {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            font-size: 9px;
+            font-weight: 500;
+            color: #64748b;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="off"] .sheet-footer {
+            padding-top: 3px;
+            border-top: 1px solid #cbd5e1;
+        }
+
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="on"] .sheet-frame {
+            display: grid;
+            grid-template-columns: 1fr 270px;
+            grid-template-rows: auto 1fr auto;
+            grid-template-areas:
+                "map header"
+                "map legend"
+                "footer footer";
+            gap: 0 14px;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="on"][data-paper="a3"][data-orientation="landscape"] .sheet-frame {
+            grid-template-columns: 1fr 330px;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="on"][data-orientation="portrait"] .sheet-frame {
+            grid-template-columns: 1fr 228px;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="on"] .sheet-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 3px;
+            padding: 7px 0 7px;
+            border-top: 3px solid #0f172a;
+            border-bottom: 1px solid #cbd5e1;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="on"] .sheet-title {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.22;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="on"] .sheet-subtitle {
+            white-space: normal;
+            font-size: 8.8px;
+            color: #64748b;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="on"] .sheet-legend-wrap {
+            max-height: none;
+            height: 100%;
+            padding: 8px 0 4px;
+            border-top: none;
+            gap: 7px;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="on"] .sheet-symbols {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 3.5px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 7.7px;
+        }
+        html[data-layout="sheet"][data-print-layout="sidebar"][data-sheet-legend="on"] .sheet-footer {
+            margin-top: 6px;
+            padding-top: 5px;
+            border-top: 1px solid #cbd5e1;
+        }
+
+        /* 3. ATLASOWY — wyśrodkowany tytuł szeryfowy z podwójną linią i podwójną ramką kartograficzną */
+        html[data-layout="sheet"][data-print-layout="editorial"][data-sheet-legend="off"] .sheet-frame {
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: auto 1fr auto;
+            grid-template-areas:
+                "header"
+                "map"
+                "footer";
+            gap: 6px 0;
+            padding: 10px 13px 7px;
+        }
+        html[data-layout="sheet"][data-print-layout="editorial"][data-sheet-legend="on"] .sheet-frame {
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: auto auto 1fr auto;
+            grid-template-areas:
+                "header"
+                "legend"
+                "map"
+                "footer";
+            gap: 6px 0;
+        }
+        html[data-layout="sheet"][data-print-layout="editorial"] .sheet-header {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 3px;
+            padding: 7px 14px 6px;
+            border-top: 2px solid #0f172a;
+            border-bottom: 3px double #0f172a;
+        }
+        html[data-layout="sheet"][data-print-layout="editorial"] .sheet-title {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 16px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            line-height: 1.2;
+        }
+        html[data-layout="sheet"][data-print-layout="editorial"] .sheet-subtitle {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-style: italic;
+            font-size: 9.2px;
+            letter-spacing: 0.03em;
+        }
+        html[data-layout="sheet"][data-print-layout="editorial"][data-sheet-legend="on"] .sheet-legend-wrap {
+            border-top: none;
+            border-bottom: 1px solid #94a3b8;
+            padding: 1px 0 6px;
+            max-height: 138px;
+        }
+        html[data-layout="sheet"][data-print-layout="editorial"][data-sheet-legend="on"][data-orientation="portrait"] .sheet-legend-wrap {
+            max-height: 185px;
+        }
+        html[data-layout="sheet"][data-print-layout="editorial"] .sheet-symbols {
+            justify-content: center;
+        }
+        html[data-layout="sheet"][data-print-layout="editorial"] .map-viewport-wrap {
+            border: 3px double #1e293b;
         }
 
         /* Pływające elementy UI */
@@ -1436,7 +1486,7 @@
                 break-after: avoid;
                 page-break-after: avoid;
             }
-            html[data-layout="sheet"][data-print-layout="map-only"] .sheet-frame {
+            html[data-layout="sheet"][data-print-layout="classic"][data-sheet-legend="off"] .sheet-frame {
                 --sheet-pad-t: 4mm;
                 --sheet-pad-x: 5mm;
                 padding: var(--sheet-pad-t) var(--sheet-pad-x) 3mm !important;
@@ -1668,20 +1718,20 @@
                     </div>
 
                     <div class="section">
-                        <div class="section-title">Układ strony wydruku</div>
-                        <div class="segmented-group two-col">
+                        <div class="section-title">Styl strony wydruku</div>
+                        <div class="segmented-group three-col">
                             <button type="button" class="seg-btn active" data-set-print-layout="classic">Klasyczny</button>
-                            <button type="button" class="seg-btn" data-set-print-layout="sidebar">Boczny</button>
-                            <button type="button" class="seg-btn" data-set-print-layout="editorial">Centralny</button>
-                            <button type="button" class="seg-btn" data-set-print-layout="map-only">Bez legendy</button>
+                            <button type="button" class="seg-btn" data-set-print-layout="sidebar">Nowoczesny</button>
+                            <button type="button" class="seg-btn" data-set-print-layout="editorial">Atlasowy</button>
                         </div>
-                        <p class="hint-text" id="print-layout-hint">Tytuł u góry po lewej, mapa pośrodku, legenda na dole arkusza.</p>
+                        <p class="hint-text" id="print-layout-hint">Maksymalna mapa z tytułem w kartuszu w lewym górnym rogu (bez legendy).</p>
                     </div>
 
                     <div class="section">
                         <div class="section-title">Nagłówek i legenda arkusza</div>
                         <input type="text" id="inp-sheet-title" class="text-input" value="Polska — województwa i regiony etnograficzne" placeholder="Tytuł na arkuszu wydruku" aria-label="Tytuł na arkuszu wydruku">
-                        <label class="chk-row" style="margin-top:6px;"><input type="checkbox" id="chk-legend-crop"><span>Legenda: tylko widoczny obszar</span></label>
+                        <label class="chk-row" style="margin-top:6px;"><input type="checkbox" id="chk-sheet-legend"><span>Pokaż legendę na arkuszu</span></label>
+                        <label class="chk-row is-sub"><input type="checkbox" id="chk-legend-crop" disabled><span>Legenda: tylko widoczny obszar</span></label>
                     </div>
 
                     <div class="section">
@@ -2572,6 +2622,7 @@
                 leaderLines: true,
                 autoScaleLabels: true,
                 labelEditMode: false,
+                showSheetLegend: false,
                 cropLegendToView: false,
                 opacity: { etno: 82 },
                 saturation: { etno: 100 },
@@ -2729,6 +2780,10 @@
                     [copy[i], copy[j]] = [copy[j], copy[i]];
                 }
                 return copy;
+            }
+
+            function isSheetHeaderOverlay() {
+                return state.layout === 'sheet' && state.printLayout === 'classic' && !state.showSheetLegend;
             }
 
             function isSafeObjectKey(key) {
@@ -4291,7 +4346,7 @@
                 if (state.showNorthArrow) placed.push({ x1: mw - 48, y1: mh - 92, x2: mw - 6, y2: mh - 42 });
                 placed.push({ x1: mw - 125, y1: mh - 42, x2: mw - 6, y2: mh - 4 });
                 if (state.layout === 'fullscreen') placed.push({ x1: 4, y1: mh - 24, x2: 175, y2: mh - 2 });
-                if (state.layout === 'sheet' && state.printLayout === 'map-only') {
+                if (isSheetHeaderOverlay()) {
                     const hdrEl = document.getElementById('sheet-header');
                     if (hdrEl) {
                         const hr = hdrEl.getBoundingClientRect();
@@ -4720,7 +4775,7 @@
 
             // Auto-skalowanie czcionki i kolumn legendy arkusza (brak obcinania dolnych wierszy)
             function autoFitSheetLegend() {
-                if (state.layout !== 'sheet' || state.printLayout === 'map-only') return;
+                if (state.layout !== 'sheet' || !state.showSheetLegend) return;
                 const wrap = document.getElementById('sheet-legend-wrap');
                 const grid = document.getElementById('sheet-legend-grid');
                 const count = grid.children.length;
@@ -5298,12 +5353,13 @@
                 const mapX = mapRect.left - frameRect.left, mapY = mapRect.top - frameRect.top;
                 const mw = mapRect.width, mh = mapRect.height;
                 const isSheet = state.layout === 'sheet';
-                const isMapOnly = isSheet && state.printLayout === 'map-only';
+                const isHeaderOverlay = isSheetHeaderOverlay();
+                const hasSheetLegend = isSheet && state.showSheetLegend;
 
                 const defsContent = serializeSvgChildren(document.getElementById('svg-hatch-defs'));
                 let extraClipDefs = `<clipPath id="export-map-clip"><rect x="${mapX.toFixed(1)}" y="${mapY.toFixed(1)}" width="${mw.toFixed(1)}" height="${mh.toFixed(1)}"/></clipPath>`;
 
-                const legWrap = isSheet && !isMapOnly ? document.getElementById('sheet-legend-wrap') : null;
+                const legWrap = hasSheetLegend ? document.getElementById('sheet-legend-wrap') : null;
                 const lwr = legWrap ? legWrap.getBoundingClientRect() : null;
                 if (lwr && lwr.width > 0 && lwr.height > 0) {
                     extraClipDefs += `<clipPath id="export-legend-clip"><rect x="${(lwr.left - frameRect.left).toFixed(1)}" y="${(lwr.top - frameRect.top).toFixed(1)}" width="${lwr.width.toFixed(1)}" height="${lwr.height.toFixed(1)}"/></clipPath>`;
@@ -5320,7 +5376,7 @@
                     const hx1 = hr.left - frameRect.left, hx2 = hr.right - frameRect.left;
                     const hy1 = hr.top - frameRect.top, hy2 = hr.bottom - frameRect.top;
 
-                    if (isMapOnly) {
+                    if (isHeaderOverlay) {
                         const bgParsed = cssColorToSvgFill(hcs.backgroundColor, 1);
                         const bCol = cssColorToSvgFill(hcs.borderTopColor, 1);
                         const bw = parseFloat(hcs.borderTopWidth) || 1;
@@ -5358,7 +5414,7 @@
                     `<defs>${defsContent}${extraClipDefs}</defs>` +
                     `<rect width="${fw}" height="${fh}" fill="#ffffff"/>`;
 
-                if (isSheet && !isMapOnly) {
+                if (isSheet && !isHeaderOverlay) {
                     out += renderSheetHeaderSvg();
                 }
 
@@ -5467,7 +5523,7 @@
                     } else {
                         out += `<rect x="${mx1.toFixed(1)}" y="${my1.toFixed(1)}" width="${(mx2 - mx1).toFixed(1)}" height="${(my2 - my1).toFixed(1)}" fill="none" stroke="${mbCol.fill}" stroke-width="${mbw.toFixed(2)}"/>`;
                     }
-                    if (isMapOnly) {
+                    if (isHeaderOverlay) {
                         out += renderSheetHeaderSvg();
                     }
                 } else {
@@ -5657,10 +5713,19 @@
             function updatePrintLayoutHint() {
                 const el = document.getElementById('print-layout-hint');
                 if (!el) return;
-                if (state.printLayout === 'sidebar') el.textContent = 'Mapa po lewej, pionowy panel boczny z tytułem i legendą po prawej.';
-                else if (state.printLayout === 'editorial') el.textContent = 'Wyśrodkowany tytuł z podwójną linią, legenda nad mapą i podwójna ramka.';
-                else if (state.printLayout === 'map-only') el.textContent = 'Maksymalna mapa bez legendy — tytuł umieszczony dyskretnie w lewym górnym rogu mapy.';
-                else el.textContent = 'Tytuł u góry po lewej, mapa pośrodku, legenda na dole arkusza.';
+                if (state.printLayout === 'sidebar') {
+                    el.textContent = state.showSheetLegend
+                        ? 'Mapa po lewej, po prawej nowoczesny panel boczny z grubą belką, tytułem i legendą.'
+                        : 'Nowoczesny nagłówek bezszeryfowy z grubą belką u góry oraz pełnoszerokościowa mapa bez legendy.';
+                } else if (state.printLayout === 'editorial') {
+                    el.textContent = state.showSheetLegend
+                        ? 'Wyśrodkowany tytuł atlasowy z podwójną linią, legenda nad mapą i podwójna ramka.'
+                        : 'Wyśrodkowany tytuł atlasowy z podwójną linią oraz duża mapa w podwójnej ramce kartograficznej.';
+                } else {
+                    el.textContent = state.showSheetLegend
+                        ? 'Klasyczny nagłówek nad mapą, mapa pośrodku i kompaktowa legenda u dołu arkusza.'
+                        : 'Maksymalna mapa z tytułem w kartuszu w lewym górnym rogu (bez legendy).';
+                }
             }
 
             function syncSegmentedButtons() {
@@ -5784,6 +5849,7 @@
                     autoFitLabels: state.autoFitLabels,
                     leaderLines: state.leaderLines,
                     autoScaleLabels: state.autoScaleLabels,
+                    showSheetLegend: state.showSheetLegend,
                     cropLegendToView: state.cropLegendToView,
                     opacity: { ...state.opacity },
                     saturation: { ...state.saturation },
@@ -5814,7 +5880,12 @@
                 if (['fullscreen', 'sheet'].includes(p.layout)) state.layout = p.layout;
                 if (['a4', 'a3'].includes(p.paper)) state.paper = p.paper;
                 if (['landscape', 'portrait'].includes(p.orientation)) state.orientation = p.orientation;
-                if (['classic', 'sidebar', 'editorial', 'map-only'].includes(p.printLayout)) state.printLayout = p.printLayout;
+                if (p.printLayout === 'map-only') {
+                    state.printLayout = 'classic';
+                    state.showSheetLegend = false;
+                } else if (['classic', 'sidebar', 'editorial'].includes(p.printLayout)) {
+                    state.printLayout = p.printLayout;
+                }
                 if (['standard', 'extended'].includes(p.subdivisionMode)) state.subdivisionMode = p.subdivisionMode;
                 if (['capitals', 'top30', 'extended42'].includes(p.cityPreset)) state.cityPreset = p.cityPreset;
                 if (['miasta', 'regiony'].includes(p.labelPriority)) state.labelPriority = p.labelPriority;
@@ -5827,7 +5898,7 @@
                     'showContext', 'showRivers', 'showRiverCurved', 'showMountains', 'showGraticule',
                     'showNorthArrow', 'showSkanseny', 'showSkansenLabels', 'showZabory',
                     'showZaboryLabels', 'spotlightEnabled', 'wrapLabels', 'autoFitLabels',
-                    'leaderLines', 'autoScaleLabels', 'cropLegendToView'
+                    'leaderLines', 'autoScaleLabels', 'showSheetLegend', 'cropLegendToView'
                 ]) {
                     if (typeof p[key] === 'boolean') state[key] = p[key];
                 }
@@ -5921,7 +5992,9 @@
                 setChk('chk-autofit-labels', state.autoFitLabels);
                 setChk('chk-leader-lines', state.leaderLines);
                 setChk('chk-auto-scale-labels', state.autoScaleLabels);
+                setChk('chk-sheet-legend', state.showSheetLegend);
                 setChk('chk-legend-crop', state.cropLegendToView);
+                document.getElementById('chk-legend-crop').disabled = !state.showSheetLegend;
 
                 document.getElementById('city-preset').value = state.cityPreset;
                 document.getElementById('inp-sheet-title').value = state.sheetTitle;
@@ -5942,6 +6015,7 @@
                     document.documentElement.setAttribute('data-paper', state.paper);
                     document.documentElement.setAttribute('data-orientation', state.orientation);
                     document.documentElement.setAttribute('data-print-layout', state.printLayout);
+                    document.documentElement.setAttribute('data-sheet-legend', state.showSheetLegend ? 'on' : 'off');
                     document.getElementById('north-arrow').classList.toggle('is-hidden', !state.showNorthArrow);
                     document.getElementById('sheet-title-display').textContent = state.sheetTitle || 'Mapa Polski';
                     updateDynamicPageRule();
@@ -6419,7 +6493,15 @@
                 document.getElementById('inp-sheet-title').addEventListener('input', e => {
                     state.sheetTitle = e.target.value;
                     document.getElementById('sheet-title-display').textContent = state.sheetTitle || 'Mapa Polski';
-                    if (state.layout === 'sheet' && state.printLayout === 'map-only') scheduleLabelsUpdate();
+                    if (isSheetHeaderOverlay()) scheduleLabelsUpdate();
+                    scheduleSavePrefs();
+                });
+                document.getElementById('chk-sheet-legend').addEventListener('change', e => {
+                    state.showSheetLegend = e.target.checked;
+                    document.documentElement.setAttribute('data-sheet-legend', state.showSheetLegend ? 'on' : 'off');
+                    document.getElementById('chk-legend-crop').disabled = !state.showSheetLegend;
+                    updatePrintLayoutHint();
+                    refreshLayoutAndLabels();
                     scheduleSavePrefs();
                 });
                 document.getElementById('chk-legend-crop').addEventListener('change', e => {
@@ -6547,7 +6629,7 @@
                     const pr = activePopupEl.getBoundingClientRect();
                     const pad = 4;
                     for (const el of cornerOverlayEls) {
-                        if (el === sheetHeaderEl && !(state.layout === 'sheet' && state.printLayout === 'map-only')) {
+                        if (el === sheetHeaderEl && !isSheetHeaderOverlay()) {
                             el.classList.remove('is-obscured-by-popup');
                             continue;
                         }
@@ -6652,6 +6734,8 @@
                     const saved = localStorage.getItem(STORAGE_KEY);
                     if (saved) applyPresetObj(JSON.parse(saved), false);
                 } catch (_) {}
+                // Zawsze otwieraj stronę w trybie pełnego ekranu (niezależnie od ostatniego podglądu wydruku)
+                state.layout = 'fullscreen';
                 rebuildActiveRegions();
                 document.documentElement.setAttribute('data-theme', state.theme);
                 syncThemeUI();
@@ -6659,6 +6743,9 @@
                 document.documentElement.setAttribute('data-paper', state.paper);
                 document.documentElement.setAttribute('data-orientation', state.orientation);
                 document.documentElement.setAttribute('data-print-layout', state.printLayout);
+                document.documentElement.setAttribute('data-sheet-legend', state.showSheetLegend ? 'on' : 'off');
+                document.getElementById('chk-sheet-legend').checked = state.showSheetLegend;
+                document.getElementById('chk-legend-crop').disabled = !state.showSheetLegend;
                 document.getElementById('north-arrow').classList.toggle('is-hidden', !state.showNorthArrow);
                 document.getElementById('sheet-title-display').textContent = state.sheetTitle || 'Mapa Polski';
                 updatePrintLayoutHint();
