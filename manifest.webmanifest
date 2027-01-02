@@ -1,0 +1,26 @@
+{
+  "name": "Polska — województwa i regiony etnograficzne",
+  "short_name": "Mapa Polski",
+  "description": "Interaktywna mapa administracyjna, etnograficzna i historyczna Polski (16 województw, 380 powiatów, 44/60 regionów, zabory 1914, II RP i II WŚ 1939–1941) z eksportem do PDF, SVG, PNG i CSV.",
+  "lang": "pl",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "categories": ["education", "navigation", "utilities"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230f172a'/%3E%3Ccircle cx='96' cy='96' r='66' fill='none' stroke='%2393c5fd' stroke-width='7'/%3E%3Cpolygon points='96,36 120,102 96,87 72,102' fill='%23ef4444'/%3E%3Cpolygon points='96,156 120,90 96,105 72,90' fill='%23ffffff'/%3E%3Ccircle cx='96' cy='96' r='9' fill='%230f172a' stroke='%23ffffff' stroke-width='4'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./og-preview.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

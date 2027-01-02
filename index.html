@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="screen" data-no-gray="off" data-layout="fullscreen" data-paper="a4" data-orientation="landscape" data-print-layout="classic" data-sheet-legend="off">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Interaktywna mapa Polski z podziałem na 16 województw, 380 powiatów oraz 44/60 regionów etnograficznych. Nakładki historyczne (zabory 1914, II RP i II wojna światowa 1939–1941), eksport do PDF/SVG/PNG/CSV, pomiar odległości, porównywarka regionów i quiz etnograficzny.">
+    <meta name="keywords" content="mapa Polski, regiony etnograficzne Polski, województwa, powiaty, mapa etnograficzna, zabory 1914, II RP 1939, II wojna światowa mapa, skanseny w Polsce, mapa Polski do druku, PDF SVG PNG">
+    <meta name="author" content="inż. Łukasz Karpiński">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#0f172a">
+
+    <!-- Open Graph / Social Media -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pl_PL">
+    <meta property="og:site_name" content="Polska Mapa Etnograficzna">
+    <meta property="og:title" content="Polska — interaktywna mapa województw, powiatów i regionów etnograficznych">
+    <meta property="og:description" content="Odkryj 44/60 regionów etnograficznych Polski, 16 województw i 380 powiatów. Nakładki historyczne (zabory 1914, II RP 1939–1941), eksport wektorowy do druku A4/A3 (PDF, SVG, PNG), pomiar odległości, porównywarka i quiz.">
+    <meta property="og:image" content="./og-preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Interaktywna mapa województw i regionów etnograficznych Polski">
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Polska — województwa i regiony etnograficzne">
+    <meta name="twitter:description" content="Interaktywny atlas Polski: 44/60 regionów etnograficznych, 380 powiatów, nakładki historyczne (1914, 1939–1941), wydruk A4/A3 SVG/PNG/PDF i quiz.">
+    <meta name="twitter:image" content="./og-preview.png">
+
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%2393c5fd' stroke-width='2.5'/%3E%3Cpolygon points='32,12 40,34 32,29 24,34' fill='%23ef4444'/%3E%3Cpolygon points='32,52 40,30 32,35 24,30' fill='%23ffffff'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%230f172a' stroke='%23ffffff' stroke-width='1.5'/%3E%3C/svg%3E">
+    <title>Polska — województwa i regiony etnograficzne</title>
+
+    <!-- Dane strukturalne Schema.org (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Polska — województwa i regiony etnograficzne",
+        "description": "Interaktywna mapa administracyjna, etnograficzna i historyczna Polski (16 województw, 380 powiatów, 44/60 regionów, zabory 1914, II RP i II wojna światowa 1939–1941) z eksportem wektorowym SVG/PNG/PDF i quizem.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "All",
+        "inLanguage": "pl",
+        "isAccessibleForFree": true,
+        "author": {
+            "@type": "Person",
+            "name": "inż. Łukasz Karpiński"
+        },
+        "featureList": [
+            "Podział Polski na 16 województw, 380 powiatów oraz 44 lub 60 regionów etnograficznych",
+            "Nakładki historyczne: zabory (1914) oraz II Rzeczpospolita i podział okupacyjny II wojny światowej (1939–1941)",
+            "Eksport wektorowy do SVG, PNG (HD) oraz wydruk arkuszy A4/A3 (w tym tryb czarno-biały B&W z kreskowaniem SVG)",
+            "Pomiar odległości, porównywarka regionów, własne pinezki, eksport CSV i 3-trybowy quiz etnograficzny"
+        ]
+    }
+    </script>
+
+    <!-- Czcionka Inter dla trybu ekranowego oraz przejrzystej legendy -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Leaflet 1.9.4 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- Dynamiczna reguła @page aktualizowana przy zmianie formatu/orientacji -->
+    <style id="dynamic-page-style">
+        @page { size: A4 landscape; margin: 0; }
+    </style>
+
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+    <!-- Ukryty katalog wektorowych wzorów kreskowania SVG (używany w trybie Druk B&W i eksporcie) -->
+    <svg width="0" height="0" style="position:absolute;overflow:hidden;" aria-hidden="true">
+        <defs id="svg-hatch-defs"></defs>
+    </svg>
+
+    <div class="app-shell">
+        <!-- Panel sterowania -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div>
+                    <h1 class="brand-title">Mapa Polski</h1>
+                    <p class="brand-sub">Województwa i regiony etnograficzne</p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" id="btn-ui-dark" class="btn btn-sm btn-icon" title="Przełącz motyw interfejsu (jasny / ciemny)" aria-label="Przełącz tryb ciemny interfejsu" aria-pressed="false">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </button>
+                    <button type="button" id="btn-header-quiz" class="btn btn-sm btn-accent" aria-pressed="false" aria-controls="quiz-panel">Quiz</button>
+                    <button type="button" id="btn-collapse-sidebar" class="btn btn-sm" title="Ukryj panel" aria-controls="sidebar" aria-expanded="true">Ukryj</button>
+                </div>
+            </div>
+
+            <!-- Uniwersalna wyszukiwarka -->
+            <div class="global-search-wrap">
+                <div class="search-input-box">
+                    <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="global-search-input" class="text-input has-search-icon" role="combobox" aria-expanded="false" aria-controls="global-search-results" aria-autocomplete="list" placeholder="Szukaj: woj., powiat, miasto, region, rzeka… (/)" aria-label="Szukaj na mapie" autocomplete="off" spellcheck="false">
+                    <button type="button" id="btn-clear-search" class="input-clear-btn" aria-label="Wyczyść wyszukiwanie" title="Wyczyść">✕</button>
+                </div>
+                <div id="global-search-results" class="search-results" role="listbox" aria-label="Wyniki wyszukiwania"></div>
+            </div>
+
+            <!-- 4 zakładki -->
+            <div class="tabs-bar" role="tablist" aria-label="Kategorie ustawień mapy">
+                <button type="button" id="tab-btn-warstwy" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="tab-warstwy" tabindex="0" data-tab="warstwy">Warstwy</button>
+                <button type="button" id="tab-btn-styl" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-styl" tabindex="-1" data-tab="styl">Styl</button>
+                <button type="button" id="tab-btn-druk" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-druk" tabindex="-1" data-tab="druk">Druk</button>
+                <button type="button" id="tab-btn-legenda" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-legenda" tabindex="-1" data-tab="legenda">Legenda</button>
+            </div>
+
+            <div class="tabs-scroll">
+                <!-- ZAKŁADKA 1: WARSTWY -->
+                <div id="tab-warstwy" class="tab-pane is-active" role="tabpanel" aria-labelledby="tab-btn-warstwy">
+                    <div class="section">
+                        <div class="section-title">
+                            <span>Gotowy widok mapy</span>
+                            <span id="view-preset-count" class="preset-count-tag">14 presetów</span>
+                        </div>
+                        <div class="preset-row">
+                            <button type="button" id="btn-preset-prev" class="btn btn-sm preset-step-btn" aria-label="Poprzedni widok mapy" title="Poprzedni widok">‹</button>
+                            <select id="view-preset-select" class="text-input" aria-label="Wybierz gotowy widok mapy"></select>
+                            <button type="button" id="btn-preset-next" class="btn btn-sm preset-step-btn" aria-label="Następny widok mapy" title="Następny widok">›</button>
+                        </div>
+                        <p class="hint-text" id="view-preset-hint"></p>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Szczegółowość podziału</div>
+                        <div class="segmented-group two-col">
+                            <button type="button" class="seg-btn active" data-set-subdivision="standard" id="btn-sub-std">Podstawowy (44)</button>
+                            <button type="button" class="seg-btn" data-set-subdivision="extended" id="btn-sub-ext">Rozszerzony (60)</button>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Podział administracyjny i etnograficzny</div>
+                        <label class="chk-row"><input type="checkbox" id="chk-etno-obszary" checked><span>Obszary regionów etnograficznych</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-etno-nazwy" checked><span>Nazwy regionów etnograficznych</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-woj-granice" checked><span>Granice województw (16)</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-woj-kolory"><span>Kolory województw (16)</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-woj-nazwy" checked><span>Nazwy województw</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-macro-granice"><span>Grubsze granice makroregionów</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-powiaty-siatka"><span>Wewnętrzna siatka powiatów (380)</span></label>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Miasta</div>
+                        <select id="city-preset" class="text-input" style="margin-bottom:6px;" aria-label="Zestaw wyświetlanych miast">
+                            <option value="capitals">Stolice województw (18)</option>
+                            <option value="top30" selected>Największe miasta (30)</option>
+                            <option value="extended42">Top 30 + ośrodki etno./hist. (42)</option>
+                            <option value="top100">Duże i regionalne (100)</option>
+                            <option value="all">Wszystkie miasta w bazie (218)</option>
+                        </select>
+                        <label class="chk-row"><input type="checkbox" id="chk-miasta-kropki" checked><span>Kropki miast</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-miasta-nazwy" checked><span>Nazwy miast</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-miasta-auto-zoom" checked><span>Więcej miast przy przybliżeniu</span></label>
+                        <p class="hint-text" id="city-preset-hint"></p>
+                        <div id="pinned-cities-box" class="pinned-cities-box">
+                            <div id="pinned-cities-text" style="margin-bottom:6px;"></div>
+                            <button type="button" id="btn-clear-pinned-cities" class="btn btn-sm btn-danger">Wyczyść przypięte miasta</button>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Kontekst geograficzny</div>
+                        <label class="chk-row"><input type="checkbox" id="chk-context" checked><span>Sąsiednie państwa i Bałtyk</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-rivers"><span>Główne rzeki (Wisła, Odra, Warta…)</span></label>
+                        <label class="chk-row is-sub"><input type="checkbox" id="chk-river-curved" checked disabled><span>Nazwy wzdłuż nurtu rzek (łukowe)</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-mountains"><span>Pasma górskie</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-graticule"><span>Siatka geograficzna (co 1°)</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-north-arrow" checked><span>Strzałka północy</span></label>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Dziedzictwo i historia</div>
+                        <label class="chk-row"><input type="checkbox" id="chk-skanseny"><span>Skanseny i muzea ludowe (27)</span></label>
+                        <label class="chk-row is-sub"><input type="checkbox" id="chk-skansen-labels" disabled><span>Nazwy skansenów</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-zabory"><span>Nakładka historyczna: zabory (1914)</span></label>
+                        <label class="chk-row is-sub"><input type="checkbox" id="chk-zabory-labels" checked disabled><span>Nazwy zaborów</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-ww2"><span>Nakładka historyczna: II RP / II WŚ (1939–41)</span></label>
+                        <label class="chk-row is-sub"><input type="checkbox" id="chk-ww2-labels" checked disabled><span>Nazwy stref i miast II RP (1939)</span></label>
+                        <p class="hint-text">Granice zaborów (1914) oraz II RP i podziału okupacyjnego (IX 1939 – VI 1941) są orientacyjne i nałożone na współczesny kontur Polski.</p>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Narzędzia interaktywne</div>
+                        <label class="chk-row"><input type="checkbox" id="chk-spotlight" checked><span>Podświetlaj wybrany region</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-reassign-mode"><span>Edytor powiatów (kliknij, aby przenieść)</span></label>
+                        <div id="custom-assign-box" class="custom-assign-box">
+                            <div id="custom-assign-text" style="margin-bottom:6px;"></div>
+                            <button type="button" id="btn-reset-assign" class="btn btn-sm btn-danger">Przywróć domyślne przypisania</button>
+                        </div>
+                        <label class="chk-row" style="margin-top:4px;"><input type="checkbox" id="chk-quiz-toggle"><span>Tryb quizu etnograficznego</span></label>
+                    </div>
+                </div>
+
+                <!-- ZAKŁADKA 2: STYL -->
+                <div id="tab-styl" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-styl">
+                    <div class="section">
+                        <div class="section-title">Szata graficzna</div>
+                        <div class="segmented-group three-col">
+                            <button type="button" class="seg-btn active" data-set-theme="screen">Ekran</button>
+                            <button type="button" class="seg-btn" data-set-theme="print-color">Druk kolor</button>
+                            <button type="button" class="seg-btn" data-set-theme="print-bw">Druk B&amp;W</button>
+                        </div>
+                        <label class="chk-row" style="margin-top:6px;"><input type="checkbox" id="chk-no-gray"><span>Bez odcieni szarości (czyste białe tło)</span></label>
+                        <p class="hint-text" id="theme-hint">Tryb <strong>Druk B&amp;W</strong> używa unikalnych wektorowych wzorów kreskowania SVG — ostrych na każdej domowej drukarce.</p>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">
+                            <span>Kolory obszarów (wektorowe HSL)</span>
+                            <button type="button" id="btn-reset-colors" class="btn btn-sm">Domyślne</button>
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>Krycie wypełnienia</span><span id="val-opacity" class="slider-val">82%</span></div>
+                            <input type="range" id="rng-opacity" min="0" max="100" value="82" aria-label="Krycie wypełnienia obszarów">
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>Nasycenie kolorów</span><span id="val-saturation" class="slider-val">100%</span></div>
+                            <input type="range" id="rng-saturation" min="0" max="180" value="100" aria-label="Nasycenie kolorów regionów">
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">
+                            <span>Rozmiar czcionek (40%–250%)</span>
+                            <button type="button" id="btn-reset-fonts" class="btn btn-sm">Reset (100%)</button>
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>Globalnie</span><span id="val-font-global" class="slider-val">100%</span></div>
+                            <input type="range" id="rng-font-global" min="40" max="250" step="5" value="100" aria-label="Globalny rozmiar czcionek">
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>Miasta</span><span id="val-font-city" class="slider-val">100%</span></div>
+                            <input type="range" id="rng-font-city" min="40" max="250" step="5" value="100" aria-label="Rozmiar czcionek miast">
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>Województwa</span><span id="val-font-woj" class="slider-val">100%</span></div>
+                            <input type="range" id="rng-font-woj" min="40" max="250" step="5" value="100" aria-label="Rozmiar czcionek województw">
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>Regiony etnograficzne</span><span id="val-font-etno" class="slider-val">100%</span></div>
+                            <input type="range" id="rng-font-etno" min="40" max="250" step="5" value="100" aria-label="Rozmiar czcionek regionów etnograficznych">
+                        </div>
+                        <label class="chk-row" style="margin-top:4px;"><input type="checkbox" id="chk-auto-scale-labels" checked><span>Dopasuj czcionki do rozmiaru ekranu</span></label>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Rozmieszczanie i kolizje etykiet</div>
+                        <div class="segmented-group two-col" style="margin-bottom:6px;">
+                            <button type="button" class="seg-btn active" data-set-priority="miasta">Miasta i woj.</button>
+                            <button type="button" class="seg-btn" data-set-priority="regiony">Regiony etno.</button>
+                        </div>
+                        <label class="chk-row"><input type="checkbox" id="chk-wrap-labels" checked><span>Zawijaj długie nazwy</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-autofit-labels" checked><span>Lekko zmniejszaj w ciasnych miejscach</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-leader-lines" checked><span>Linie odniesienia w gęstych miejscach</span></label>
+                        <label class="chk-row"><input type="checkbox" id="chk-label-edit"><span>Przesuwaj etykiety (klik = obrót/styl)</span></label>
+                        <div class="btn-row" style="margin-top:6px;">
+                            <button type="button" id="btn-undo" class="btn btn-sm" style="flex:1;" disabled>↶ Cofnij (Ctrl+Z)</button>
+                            <button type="button" id="btn-reset-label-edits" class="btn btn-sm" style="flex:1;">Resetuj etykiety</button>
+                        </div>
+
+                        <div class="stats-box">
+                            <div id="label-stats-text">Widoczne etykiety: —</div>
+                            <details class="legend-details" id="hidden-labels-details" style="margin-top:6px;">
+                                <summary id="hidden-labels-summary">Ukryte etykiety (0)</summary>
+                                <p class="hint-text">Kliknij nazwę, aby wymusić jej wyświetlenie:</p>
+                                <div id="hidden-labels-chips" class="hidden-chips"></div>
+                                <button type="button" id="btn-clear-forced" class="btn btn-sm" style="margin-top:6px;display:none;">Cofnij wymuszenia</button>
+                            </details>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Skala mapy i czułość kółka</div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>Skala mapy</span><span id="val-zoom" class="slider-val">6.00</span></div>
+                            <input type="range" id="rng-zoom" min="4.8" max="10.5" step="0.05" value="6.0" aria-label="Skala mapy">
+                        </div>
+                        <div class="btn-row" style="margin-bottom:8px;">
+                            <button type="button" id="btn-zoom-out" class="btn btn-sm" aria-label="Oddal mapę">−</button>
+                            <button type="button" id="btn-zoom-in" class="btn btn-sm" aria-label="Przybliż mapę">+</button>
+                            <button type="button" id="btn-reset-view" class="btn btn-sm" style="flex:1;">Widok całej Polski</button>
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>Opór kółka myszy</span><span id="val-wheel" class="slider-val">260 px</span></div>
+                            <input type="range" id="rng-wheel" min="120" max="500" step="10" value="260" aria-label="Opór kółka myszy">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ZAKŁADKA 3: DRUK -->
+                <div id="tab-druk" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-druk">
+                    <div class="section">
+                        <div class="section-title">Widok układu</div>
+                        <div class="segmented-group two-col">
+                            <button type="button" class="seg-btn active" data-set-layout="fullscreen">Pełny ekran</button>
+                            <button type="button" class="seg-btn" data-set-layout="sheet">Arkusz wydruku</button>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Format i orientacja papieru</div>
+                        <div class="segmented-group two-col" style="margin-bottom:6px;">
+                            <button type="button" class="seg-btn active" data-set-paper="a4">A4</button>
+                            <button type="button" class="seg-btn" data-set-paper="a3">A3</button>
+                        </div>
+                        <div class="segmented-group two-col">
+                            <button type="button" class="seg-btn active" data-set-orientation="landscape">Poziomo</button>
+                            <button type="button" class="seg-btn" data-set-orientation="portrait">Pionowo</button>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Styl strony wydruku</div>
+                        <div class="segmented-group three-col">
+                            <button type="button" class="seg-btn active" data-set-print-layout="classic">Klasyczny</button>
+                            <button type="button" class="seg-btn" data-set-print-layout="sidebar">Nowoczesny</button>
+                            <button type="button" class="seg-btn" data-set-print-layout="editorial">Atlasowy</button>
+                        </div>
+                        <p class="hint-text" id="print-layout-hint">Maksymalna mapa z tytułem w kartuszu w lewym górnym rogu (bez legendy).</p>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Nagłówek i legenda arkusza</div>
+                        <input type="text" id="inp-sheet-title" class="text-input" value="Polska — województwa i regiony etnograficzne" placeholder="Tytuł na arkuszu wydruku" aria-label="Tytuł na arkuszu wydruku">
+                        <label class="chk-row" style="margin-top:6px;"><input type="checkbox" id="chk-sheet-legend"><span>Pokaż legendę na arkuszu</span></label>
+                        <label class="chk-row is-sub"><input type="checkbox" id="chk-legend-crop" disabled><span>Legenda: tylko widoczny obszar</span></label>
+                        <label class="chk-row" style="margin-top:4px;"><input type="checkbox" id="chk-no-gray-print"><span>Bez odcieni szarości (czyste białe tło)</span></label>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Eksport i wydruk</div>
+                        <div class="segmented-group two-col" style="margin-bottom:7px;">
+                            <button type="button" class="seg-btn active" data-set-png-quality="standard">PNG Standard (2×)</button>
+                            <button type="button" class="seg-btn" data-set-png-quality="hd">PNG Druk HD (3×)</button>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:6px;">
+                            <button type="button" id="btn-print" class="btn btn-primary btn-full">Drukuj / Zapisz jako PDF</button>
+                            <button type="button" id="btn-export-svg" class="btn btn-full">Eksportuj wektorowy SVG</button>
+                            <div class="btn-row">
+                                <button type="button" id="btn-export-png" class="btn" style="flex:1;">Pobierz PNG</button>
+                                <button type="button" id="btn-copy-png" class="btn" style="flex:1;" title="Kopiuj mapę jako obraz PNG do schowka">Kopiuj obraz</button>
+                            </div>
+                        </div>
+                        <p class="hint-text">W oknie druku przeglądarki ustaw: <strong>Marginesy: Brak</strong> oraz <strong>Skala: 100%</strong>. Eksport SVG i PNG zachowuje ostre wektory, kreskowania B&amp;W, pinezki i obrócone napisy.</p>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Nazwane presety (.json)</div>
+                        <input type="text" id="inp-preset-name" class="text-input" value="Moja mapa Polski" placeholder="Nazwa presetu" aria-label="Nazwa presetu" style="margin-bottom:6px;">
+                        <div class="btn-row">
+                            <button type="button" id="btn-export-preset" class="btn btn-sm" style="flex:1;">Zapisz JSON</button>
+                            <label class="btn btn-sm" style="flex:1;cursor:pointer;">
+                                Wczytaj JSON
+                                <input type="file" id="file-import-preset" accept=".json" class="sr-only">
+                            </label>
+                        </div>
+                        <button type="button" id="btn-reset-all" class="btn btn-sm btn-danger btn-full" style="margin-top:10px;">Zresetuj wszystkie ustawienia</button>
+                    </div>
+                </div>
+
+                <!-- ZAKŁADKA 4: LEGENDA -->
+                <div id="tab-legenda" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-legenda">
+                    <div class="legend-top-row">
+                        <div class="search-input-box" style="flex:1;min-width:0;">
+                            <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" id="inp-legend-search" class="text-input has-search-icon" placeholder="Filtruj legendę regionów…" aria-label="Filtruj legendę regionów" autocomplete="off" spellcheck="false">
+                            <button type="button" id="btn-clear-legend-search" class="input-clear-btn" aria-label="Wyczyść filtr legendy" title="Wyczyść">✕</button>
+                        </div>
+                        <button type="button" id="btn-random-region" class="btn btn-sm" title="Wylosuj i poznaj region etnograficzny">Losuj</button>
+                    </div>
+                    <p class="hint-text" style="margin:0 0 4px;">Kliknij nagłówek makroregionu, aby podświetlić cały makroregion.</p>
+                    <div id="screen-legend-list" class="screen-legend-list"></div>
+                    <div id="legend-extra-symbols" class="legend-extra-symbols"></div>
+
+                    <div id="diag-box" class="diag-box">
+                        <div><strong>Diagnostyka danych</strong></div>
+                        <div id="diag-woj">Województwa: —</div>
+                        <div id="diag-pow">Powiaty: —</div>
+                        <div id="diag-unassigned">Nieprzypisane powiaty: —</div>
+                        <div id="diag-context">Sąsiednie państwa: —</div>
+                    </div>
+
+                    <details class="legend-details" id="macro-stats-details">
+                        <summary>Statystyki makroregionów</summary>
+                        <div id="macro-stats-body" style="margin-top:6px;font-size:11px;line-height:1.45;color:var(--ui-muted);"></div>
+                        <button type="button" id="btn-export-csv" class="btn btn-sm btn-full" style="margin-top:8px;">Eksportuj tabelę regionów (.csv)</button>
+                    </details>
+
+                    <details class="legend-details" id="local-geo-details">
+                        <summary>Pliki lokalne GeoJSON (offline)</summary>
+                        <p class="hint-text" style="margin-bottom:6px;">Możesz podstawić własne pliki z PRG (EPSG:4326, np. z repozytorium <em>waszkiewiczja</em> lub <em>ppatrzyk</em>):</p>
+                        <div style="display:flex;flex-direction:column;gap:6px;font-size:11px;">
+                            <label>Województwa (.json/.geojson):<input type="file" id="file-woj" accept=".json,.geojson" style="width:100%;margin-top:2px;"></label>
+                            <label>Powiaty (.json/.geojson):<input type="file" id="file-pow" accept=".json,.geojson" style="width:100%;margin-top:2px;"></label>
+                            <button type="button" id="btn-retry-geo-side" class="btn btn-sm">Pobierz ponownie z sieci</button>
+                        </div>
+                    </details>
+
+                    <p class="hint-text" style="margin-top:10px;">
+                        <strong>Źródła i metodologia:</strong> granice administracyjne — Państwowy Rejestr Granic (GUGiK, via GitHub); granice państw sąsiednich — Eurostat GISCO / Natural Earth. Podział etnograficzny przybliżony do współczesnych granic powiatów wg klasycznej literatury (PAE / J. Bohdanowicz, J. S. Bystroń, J. Kamocki, opracowania regionalne).
+                    </p>
+                </div>
+            </div>
+            <div class="sidebar-author">Wykonanie: inż. Łukasz Karpiński</div>
+        </aside>
+        <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+        <!-- Główna przestrzeń mapy / arkusza -->
+        <main class="stage">
+            <button type="button" id="btn-expand-sidebar" class="btn floating-toggle-panel" aria-controls="sidebar" aria-expanded="false">☰ Opcje</button>
+
+            <!-- Pasek szybkiego podglądu arkusza wydruku -->
+            <div id="sheet-toolbar" class="sheet-toolbar" role="toolbar" aria-label="Szybkie akcje arkusza wydruku">
+                <span id="sheet-toolbar-info" class="sheet-toolbar-info">Arkusz A4 · Poziomo</span>
+                <button type="button" id="btn-sheet-toggle-sidebar" class="btn btn-sm" title="Ukryj lub pokaż panel boczny dla szerszego podglądu">Pełny podgląd</button>
+                <button type="button" id="btn-sheet-fit-poland" class="btn btn-sm" title="Wyśrodkuj Polskę w kadrze arkusza">⌖ Wyśrodkuj</button>
+                <button type="button" id="btn-sheet-quick-print" class="btn btn-sm btn-primary">Drukuj / PDF</button>
+                <button type="button" id="btn-sheet-quick-svg" class="btn btn-sm">SVG</button>
+                <button type="button" id="btn-sheet-quick-png" class="btn btn-sm">PNG</button>
+                <button type="button" id="btn-sheet-quick-copy" class="btn btn-sm" title="Kopiuj mapę jako obraz do schowka">Kopiuj</button>
+                <button type="button" id="btn-sheet-exit" class="btn btn-sm" title="Wróć do pełnego ekranu">✕ Zamknij arkusz</button>
+            </div>
+
+            <!-- Pływający pasek szybkich narzędzi mapy -->
+            <div id="map-quick-tools" class="map-quick-tools" role="toolbar" aria-label="Narzędzia mapy">
+                <button type="button" id="btn-hud-zoom-in" class="hud-btn" title="Przybliż (+)" aria-label="Przybliż mapę">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+                <button type="button" id="btn-hud-zoom-out" class="hud-btn" title="Oddal (−)" aria-label="Oddal mapę">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+                <button type="button" id="btn-hud-fit" class="hud-btn" title="Widok całej Polski (0)" aria-label="Widok całej Polski">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+                </button>
+                <div class="hud-sep" aria-hidden="true"></div>
+                <button type="button" id="btn-hud-measure" class="hud-btn" title="Pomiar odległości (M)" aria-label="Pomiar odległości na mapie" aria-pressed="false">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 8.7 8.7 21.3c-1 1-2.5 1-3.4 0l-2.6-2.6c-1-1-1-2.5 0-3.4L15.3 2.7c1-1 2.5-1 3.4 0l2.6 2.6c1 1 1 2.5 0 3.4Z"/><path d="m7.5 10.5 2 2"/><path d="m10.5 7.5 2 2"/><path d="m13.5 4.5 2 2"/><path d="m4.5 13.5 2 2"/></svg>
+                </button>
+                <button type="button" id="btn-hud-pin" class="hud-btn" title="Własne pinezki i notatki (P)" aria-label="Dodaj własne pinezki na mapie" aria-pressed="false">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                </button>
+                <button type="button" id="btn-hud-compare" class="hud-btn" title="Porównaj dwa regiony (C)" aria-label="Porównaj dwa regiony" aria-pressed="false">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>
+                </button>
+                <button type="button" id="btn-hud-share" class="hud-btn" title="Kopiuj link do tego widoku" aria-label="Kopiuj link do aktualnego widoku mapy">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                </button>
+                <button type="button" id="btn-hud-help" class="hud-btn" title="Skróty klawiszowe i wskazówki (?)" aria-label="Skróty klawiszowe i pomoc">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </button>
+            </div>
+
+            <!-- Baner narzędzia własnych pinezek -->
+            <div id="pin-banner" class="measure-banner" role="region" aria-label="Własne pinezki na mapie">
+                <span id="pin-banner-text">Pinezki: kliknij miejsce na mapie, aby dodać notatkę</span>
+                <button type="button" id="btn-pins-clear-all" class="btn btn-sm" style="display:none;">Usuń wszystkie</button>
+                <button type="button" id="btn-pin-mode-close" class="btn btn-sm btn-danger" aria-label="Zakończ dodawanie pinezek">✕</button>
+            </div>
+
+            <!-- Popover edycji / dodawania pinezki -->
+            <div id="pin-popover" class="mini-popover" role="dialog" aria-labelledby="pin-pop-title">
+                <div class="mini-popover-head">
+                    <span id="pin-pop-title">Nowa pinezka</span>
+                    <button type="button" id="pin-pop-close" class="btn btn-sm" aria-label="Zamknij edytor pinezki">✕</button>
+                </div>
+                <input type="text" id="pin-pop-label" class="text-input" maxlength="60" placeholder="Nazwa miejsca lub notatka…" aria-label="Nazwa pinezki" style="margin-bottom:8px;">
+                <div class="pin-color-row" role="radiogroup" aria-label="Kolor pinezki">
+                    <button type="button" class="pin-color-dot is-selected" data-pin-color="#dc2626" style="background:#dc2626;" title="Czerwony" aria-label="Czerwony"></button>
+                    <button type="button" class="pin-color-dot" data-pin-color="#1d4ed8" style="background:#1d4ed8;" title="Niebieski" aria-label="Niebieski"></button>
+                    <button type="button" class="pin-color-dot" data-pin-color="#15803d" style="background:#15803d;" title="Zielony" aria-label="Zielony"></button>
+                    <button type="button" class="pin-color-dot" data-pin-color="#d97706" style="background:#d97706;" title="Bursztynowy" aria-label="Bursztynowy"></button>
+                    <button type="button" class="pin-color-dot" data-pin-color="#0f172a" style="background:#0f172a;" title="Czarny" aria-label="Czarny"></button>
+                </div>
+                <div class="btn-row" style="margin-top:8px;">
+                    <button type="button" id="pin-pop-save" class="btn btn-sm btn-primary" style="flex:1;">Zapisz</button>
+                    <button type="button" id="pin-pop-delete" class="btn btn-sm btn-danger" style="display:none;">Usuń</button>
+                </div>
+            </div>
+
+            <!-- Baner narzędzia pomiaru odległości -->
+            <div id="measure-banner" class="measure-banner" role="region" aria-label="Pomiar odległości">
+                <span id="measure-text">Pomiar: kliknij punkty na mapie</span>
+                <button type="button" id="btn-measure-undo" class="btn btn-sm" disabled>Cofnij pkt</button>
+                <button type="button" id="btn-measure-clear" class="btn btn-sm">Wyczyść</button>
+                <button type="button" id="btn-measure-close" class="btn btn-sm btn-danger" aria-label="Zamknij pomiar">✕</button>
+            </div>
+
+            <div id="spotlight-banner" class="spotlight-banner">
+                <span id="spotlight-text">Podświetlenie</span>
+                <button type="button" id="btn-clear-spotlight" class="btn btn-sm">Wyłącz</button>
+            </div>
+
+            <!-- Pasek quizu -->
+            <div id="quiz-panel" class="quiz-panel" role="region" aria-label="Quiz etnograficzny">
+                <div class="quiz-head">
+                    <div class="segmented-group three-col quiz-mode-group">
+                        <button type="button" class="seg-btn active" data-set-quiz-mode="find-region">Wskaż region</button>
+                        <button type="button" class="seg-btn" data-set-quiz-mode="identify-county">Powiat</button>
+                        <button type="button" class="seg-btn" data-set-quiz-mode="culture-trivia">Kultura</button>
+                    </div>
+                    <div class="quiz-stats">
+                        <span id="quiz-score">0 pkt</span>
+                        <span id="quiz-accuracy" title="Skuteczność odpowiedzi">0/0</span>
+                        <span id="quiz-streak">Seria: 0</span>
+                        <span id="quiz-best">Rekord: 0</span>
+                    </div>
+                    <div style="display:flex;gap:4px;">
+                        <button type="button" id="btn-quiz-collapse" class="btn btn-sm" aria-label="Zwiń lub rozwiń panel quizu" aria-controls="quiz-body" aria-expanded="true">—</button>
+                        <button type="button" id="btn-quiz-close" class="btn btn-sm btn-danger" aria-label="Zamknij quiz">✕</button>
+                    </div>
+                </div>
+                <div id="quiz-body">
+                    <div class="quiz-session-bar">
+                        <div class="segmented-group two-col" style="max-width:205px;">
+                            <button type="button" class="seg-btn active" data-set-quiz-session="endless">Swobodny</button>
+                            <button type="button" class="seg-btn" data-set-quiz-session="challenge10">Wyzwanie 10</button>
+                        </div>
+                        <span id="quiz-progress-label" class="quiz-progress-label" style="display:none;">Pytanie 1 / 10</span>
+                    </div>
+                    <div id="quiz-progress-track" class="quiz-progress-track" style="display:none;">
+                        <div id="quiz-progress-fill" class="quiz-progress-fill" style="width:0%;"></div>
+                    </div>
+                    <div id="quiz-question-wrap">
+                        <div id="quiz-question" class="quiz-question">Ładowanie pytania…</div>
+                        <div id="quiz-options" class="quiz-options" style="display:none;"></div>
+                        <div id="quiz-hint" class="quiz-hint"></div>
+                        <div id="quiz-feedback" class="quiz-feedback"></div>
+                        <div class="btn-row">
+                            <button type="button" id="btn-quiz-hint" class="btn btn-sm">Pokaż podpowiedź (H)</button>
+                            <button type="button" id="btn-quiz-next" class="btn btn-sm btn-primary" style="margin-left:auto;">Następne pytanie (Enter)</button>
+                        </div>
+                    </div>
+                    <div id="quiz-summary" class="quiz-summary" style="display:none;"></div>
+                </div>
+            </div>
+
+            <!-- Panel porównania dwóch regionów -->
+            <div id="compare-panel" class="compare-panel" role="dialog" aria-labelledby="compare-title">
+                <div class="compare-head">
+                    <div>
+                        <h3 id="compare-title" class="region-card-title">Porównanie regionów</h3>
+                        <div class="region-card-meta">Wybierz dwa regiony z listy lub kliknij je na mapie</div>
+                    </div>
+                    <button type="button" id="btn-close-compare" class="btn btn-sm" aria-label="Zamknij porównanie">✕</button>
+                </div>
+                <div class="compare-selectors">
+                    <select id="cmp-select-a" class="text-input" aria-label="Pierwszy region do porównania"></select>
+                    <button type="button" id="btn-cmp-swap" class="btn btn-sm" title="Zamień stronami" aria-label="Zamień regiony miejscami">⇄</button>
+                    <select id="cmp-select-b" class="text-input" aria-label="Drugi region do porównania"></select>
+                </div>
+                <div id="compare-body" class="compare-body"></div>
+            </div>
+
+            <!-- Modal skrótów klawiszowych i pomocy -->
+            <div id="help-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+                <div class="modal-card">
+                    <div class="region-card-head">
+                        <div>
+                            <h3 id="help-modal-title" class="region-card-title">Skróty klawiszowe i narzędzia</h3>
+                            <div class="region-card-meta">Szybka nawigacja po mapie Polski</div>
+                        </div>
+                        <button type="button" id="btn-close-help" class="btn btn-sm" aria-label="Zamknij pomoc">✕</button>
+                    </div>
+                    <div class="shortcuts-grid">
+                        <div class="shortcut-row"><kbd>/</kbd><span>Szukaj powiatu, miasta, regionu lub skansenu</span></div>
+                        <div class="shortcut-row"><kbd>+</kbd> / <kbd>−</kbd><span>Przybliż lub oddal mapę</span></div>
+                        <div class="shortcut-row"><kbd>0</kbd><span>Widok całej Polski</span></div>
+                        <div class="shortcut-row"><kbd>M</kbd><span>Pomiar odległości (linijka geodezyjna w km)</span></div>
+                        <div class="shortcut-row"><kbd>P</kbd><span>Własne pinezki i notatki na mapie</span></div>
+                        <div class="shortcut-row"><kbd>C</kbd><span>Porównywarka dwóch regionów</span></div>
+                        <div class="shortcut-row"><kbd>Q</kbd><span>Uruchom / zakończ quiz etnograficzny</span></div>
+                        <div class="shortcut-row"><kbd>1</kbd>–<kbd>4</kbd><span>Szybki wybór odpowiedzi w quizie</span></div>
+                        <div class="shortcut-row"><kbd>Ctrl+Z</kbd><span>Cofnij przesunięcie etykiety lub zmianę powiatu</span></div>
+                        <div class="shortcut-row"><kbd>Ctrl+P</kbd><span>Drukuj / zapisz wektorowy PDF</span></div>
+                        <div class="shortcut-row"><kbd>Esc</kbd><span>Zamknij aktywne okno, pomiar lub podpowiedź</span></div>
+                    </div>
+                    <p class="hint-text" style="margin-top:10px;">
+                        <strong>Wskazówka:</strong> Kliknij dowolny powiat, aby otworzyć kartę regionu. W trybie administracyjnym (bez obszarów etnograficznych) kliknięcie pokazuje kartę województwa. Ikona udostępniania kopiuje link bezpośrednio do bieżącego widoku i ustawień warstw.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Karta regionu -->
+            <div id="region-card" class="region-card" role="dialog" aria-labelledby="rc-title">
+                <div class="region-card-head">
+                    <div style="display:flex;gap:8px;align-items:flex-start;">
+                        <div id="rc-swatch" style="margin-top:2px;flex-shrink:0;"></div>
+                        <div>
+                            <h3 id="rc-title" class="region-card-title">Region</h3>
+                            <div id="rc-meta" class="region-card-meta">Makroregion</div>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-close-card" class="btn btn-sm" aria-label="Zamknij kartę regionu">✕</button>
+                </div>
+                <div id="rc-body"></div>
+            </div>
+
+            <!-- Inspektor etykiety -->
+            <div id="label-inspector" class="mini-popover" role="dialog" aria-labelledby="insp-title">
+                <div class="mini-popover-head">
+                    <span id="insp-title">Etykieta</span>
+                    <button type="button" id="insp-close-btn" class="btn btn-sm" aria-label="Zamknij inspektor etykiety">✕</button>
+                </div>
+                <div class="slider-row">
+                    <div class="slider-head"><span>Obrót</span><span id="insp-rot-val" class="slider-val">0°</span></div>
+                    <input type="range" id="insp-rot" min="-90" max="90" step="1" value="0" aria-label="Obrót etykiety">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-head"><span>Rozmiar</span><span id="insp-scale-val" class="slider-val">100%</span></div>
+                    <input type="range" id="insp-scale" min="50" max="200" step="5" value="100" aria-label="Rozmiar etykiety">
+                </div>
+                <label class="chk-row"><input type="checkbox" id="insp-bg"><span>Białe tło pod etykietą</span></label>
+                <button type="button" id="insp-reset-btn" class="btn btn-sm btn-danger btn-full" style="margin-top:6px;">Resetuj tę etykietę</button>
+            </div>
+
+            <!-- Edytor przypisania powiatu -->
+            <div id="county-assign-popover" class="mini-popover" role="dialog" aria-labelledby="cap-title">
+                <div class="mini-popover-head">
+                    <span id="cap-title">Powiat</span>
+                    <button type="button" id="cap-close-btn" class="btn btn-sm" aria-label="Zamknij edytor powiatu">✕</button>
+                </div>
+                <div id="cap-sub" style="font-size:11px;color:#64748b;margin-bottom:6px;"></div>
+                <select id="cap-select" class="text-input" style="margin-bottom:8px;" aria-label="Wybierz region etnograficzny dla powiatu"></select>
+                <div class="btn-row">
+                    <button type="button" id="cap-save-btn" class="btn btn-sm btn-primary" style="flex:1;">Przypisz</button>
+                    <button type="button" id="cap-reset-btn" class="btn btn-sm">Domyślny</button>
+                </div>
+            </div>
+
+            <!-- Ekran ładowania -->
+            <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+                <div id="loading-spinner" class="spinner"></div>
+                <h2 id="loading-title" style="margin:0 0 6px;font-size:16px;">Pobieranie granic Polski (PRG / GUGiK)…</h2>
+                <p id="loading-detail" style="margin:0;font-size:12px;color:#475569;max-width:420px;">Ładowanie 16 województw i 380 powiatów w formacie GeoJSON.</p>
+                <div id="loading-actions" style="display:none;gap:8px;margin-top:14px;">
+                    <button type="button" id="btn-retry-load" class="btn btn-primary">Spróbuj ponownie</button>
+                    <button type="button" id="btn-open-local" class="btn">Wczytaj pliki lokalne</button>
+                </div>
+            </div>
+
+            <!-- Kontener przewijania dla arkusza wydruku / pełnego ekranu -->
+            <div id="stage-scroll" class="stage-scroll">
+            <div id="sheet-frame" class="sheet-frame">
+                <div id="sheet-header" class="sheet-header">
+                    <h2 id="sheet-title-display" class="sheet-title">Polska — województwa i regiony etnograficzne</h2>
+                    <span id="sheet-subtitle-display" class="sheet-subtitle">Podział podstawowy · Granice PRG / GUGiK</span>
+                </div>
+
+                <div id="map-viewport-wrap" class="map-viewport-wrap">
+                    <div id="map"></div>
+                    <div id="labels-overlay"></div>
+
+                    <!-- Dyskretny podpis autora widoczny na pełnym ekranie -->
+                    <div id="map-author-credit" class="map-author-credit">Wykonanie: <span class="author-title-prefix">inż. </span>Łukasz Karpiński</div>
+
+                    <!-- Pasek współrzędnych kursora i podglądu regionu (tylko pełny ekran) -->
+                    <div id="map-telemetry" class="map-telemetry" aria-live="off">
+                        <span id="telemetry-coords">52.05° N, 19.35° E</span>
+                        <span class="telemetry-sep" aria-hidden="true">·</span>
+                        <span id="telemetry-hover">Najedź na mapę</span>
+                    </div>
+
+                    <!-- Strzałka północy -->
+                    <div id="north-arrow" class="north-arrow" aria-label="Północ">
+                        <svg width="22" height="32" viewBox="0 0 24 34" aria-hidden="true">
+                            <text x="12" y="9" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a" font-family="Inter, Arial, sans-serif">N</text>
+                            <polygon points="12,11 19,31 12,26" fill="#0f172a"/>
+                            <polygon points="12,11 5,31 12,26" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+                        </svg>
+                    </div>
+
+                    <!-- Podziałka liniowa -->
+                    <div class="scale-bar">
+                        <div id="scale-bar-label" class="scale-bar-label">100 km</div>
+                        <div id="scale-bar-line" class="scale-bar-line"></div>
+                    </div>
+                </div>
+
+                <!-- Kompaktowa legenda arkusza A4/A3 -->
+                <div id="sheet-legend-wrap" class="sheet-legend-wrap">
+                    <div id="sheet-symbols" class="sheet-symbols"></div>
+                    <div id="sheet-legend-grid" class="sheet-legend-grid"></div>
+                </div>
+
+                <div class="sheet-footer">
+                    <span id="sheet-footer-sources" class="sheet-footer-sources">Granice: Państwowy Rejestr Granic (GUGiK) · Kontekst: Eurostat GISCO / Natural Earth · Regiony wg PAE, Bystronia i Kamockiego (przybliżenie do powiatów)</span>
+                    <span id="sheet-footer-right" class="sheet-footer-right"><span id="sheet-footer-note">Arkusz A4 · Poziomo</span> · <span id="sheet-author-credit" class="sheet-author-credit">Wykonanie: Łukasz Karpiński</span></span>
+                </div>
+            </div>
+            </div>
+
+            <div id="toast" class="toast" role="status" aria-live="polite"></div>
+        </main>
+    </div>
+
+    <!-- Ukryty kontener do pomiaru rzeczywistego rozmiaru etykiet -->
+    <div id="label-measurer" aria-hidden="true"></div>
+
+
+    <script src="./data.js" defer></script>
+    <script src="./app.js" defer></script>
+</body>
+</html>
